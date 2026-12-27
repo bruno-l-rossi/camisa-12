@@ -1,0 +1,13 @@
+{
+  "name": "camisa-12",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "publicar": "wrangler deploy",
+    "teste": "node --test testes/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

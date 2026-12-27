@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camisa 12: 3 opções de visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Figtree,system-ui,sans-serif;background:#D9DDE3;color:#14171C;padding:24px 0 40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+.top{max-width:1220px;margin:0 auto 20px;padding:0 20px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:24px;font-weight:700;letter-spacing:-.01em}.top p{font-size:14px;color:#47505D;margin-top:4px;max-width:62ch;line-height:1.45}
+.sw{display:flex;background:#fff;border-radius:10px;padding:4px}.sw button{min-height:44px;padding:0 18px;border-radius:7px;font-weight:600;font-size:15px}.sw [aria-pressed=true]{background:#14171C;color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,375px);gap:28px;justify-content:center;padding:0 20px}
+.opt h2{font-size:18px;font-weight:700}.opt>p{font-size:14px;color:#47505D;margin:2px 0 12px;min-height:40px;line-height:1.4}
+@media(max-width:1220px){.row{justify-content:start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:20px}.opt{scroll-snap-align:start}}
+@media(max-width:430px){.row{grid-template-columns:repeat(3,calc(100vw - 32px));gap:16px;padding:0 16px;scroll-padding:16px}.top{padding:0 16px}}
+.ph{height:760px;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 7px #0c0e12,0 18px 40px rgba(20,25,35,.28)}
+.sc{flex:1;overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);flex:none}.nav button{min-height:62px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+img.c{display:block;object-fit:contain}
+.n{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-weight:500;font-size:12px}th,td{text-align:right;padding:0 6px;height:40px}th:nth-child(2),td:nth-child(2){text-align:left}th:last-child,td:last-child{padding-right:14px}td .t{display:flex;align-items:center;gap:9px}
+
+/* A */
+.A{background:#EFF1F4;font-family:Figtree,sans-serif;color:#14171C}
+.A .hd{background:#fff;padding:18px 16px 0}.A .hd b{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.A .days{display:flex;gap:22px;margin-top:8px;font-size:14px;color:#66707E}.A .days span{padding:10px 0 11px;white-space:nowrap}.A .days .on{color:#14171C;font-weight:700;box-shadow:inset 0 -3px #1D4ED8}
+.A .card{background:#fff;border-radius:14px;margin:10px 10px 0;overflow:hidden}.A .card h3{font-size:14px;font-weight:600;padding:14px 14px 6px;display:flex;justify-content:space-between}.A h3 span{font-weight:500;color:#66707E}
+.A .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:14px 10px 16px;font-size:14px;font-weight:600}.A .vs .c{width:52px;height:52px;margin:0 auto 8px}.A .vs .m b{display:block;font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1}.A .vs .m span{font-size:12px;color:#66707E;font-weight:500}
+.A .frm{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E8EBEF;padding:11px 14px;font-size:13px;color:#4A5361}
+.pl{display:flex;gap:5px}.pl i{font-style:normal;font-size:12px;font-weight:700;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#fff}.pl .V{background:#16803C}.pl .E{background:#66707E}.pl .D{background:#C42B2B}
+.A .g{display:grid;grid-template-columns:1fr 24px 54px 24px 1fr;gap:8px;align-items:center;min-height:46px;padding:0 12px;font-size:14px}.A .g .h{text-align:right}.A .g .c{width:24px;height:24px}.A .g .s{text-align:center;font-weight:600}.A .g .s.f{color:#4A5361;font-weight:500}
+.A td{font-size:14px;border-top:1px solid #EEF0F3}.A th{color:#66707E}.A td .c{width:20px;height:20px}.A tr.che{background:#E6EDFF}.A tr.che td{font-weight:700}.A .pt{font-weight:700}
+.A .nav{background:#fff;border-top:1px solid #E3E6EB;color:#66707E}.A .nav .on{color:#1D4ED8}
+.A .ev{display:grid;grid-template-columns:44px 1fr;font-size:14px;padding:9px 14px;border-top:1px solid #EEF0F3}.A .ev b{font-weight:600}.A .ev span{color:#66707E}
+.A .st{padding:9px 14px 11px;font-size:14px}.A .st div:first-child{display:flex;justify-content:space-between}.A .st em{font-style:normal;color:#4A5361}.A .st b{font-weight:700}
+.br{display:flex;gap:4px;height:6px;margin-top:7px}.br i{display:block;border-radius:3px;min-width:3px}.A .br i:first-child{background:#1D4ED8}.A .br i:last-child{background:#B9C0CA}
+
+/* B */
+.B{background:#10161F;color:#F2F5F9;font-family:Barlow,sans-serif}
+.B .hd{padding:20px 16px 10px;display:flex;justify-content:space-between;align-items:center;font:600 20px "Barlow Condensed"}.B .hd span{font:500 14px Barlow;color:#A9B4C3}
+.B .clk{background:#FFD23F;color:#10161F;font:700 20px/1 "Barlow Condensed";padding:7px 10px;display:inline-block}
+.B .hero{padding:0 16px 18px}.B .bug{display:grid;grid-template-columns:8px 1fr auto;align-items:center;background:#1B2431;height:78px;margin-bottom:3px}.B .bug i{height:100%}.B .bug b{font:700 54px/1 "Barlow Condensed";padding-left:14px}.B .bug small{font:500 14px Barlow;color:#A9B4C3;margin-left:10px;vertical-align:middle}.B .bug u{text-decoration:none;font:700 60px/78px "Barlow Condensed";width:78px;text-align:center;background:#F2F5F9;color:#10161F;align-self:stretch}.B .bug em{font:600 17px "Barlow Condensed";font-style:normal;color:#A9B4C3;padding-right:14px}
+.B .inf{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:14px;color:#C3CCD8}
+.B h3{font:700 22px "Barlow Condensed";padding:16px 16px 8px;border-top:1px solid #263141}
+.B .g{display:grid;grid-template-columns:6px 1fr 76px 1fr 6px;align-items:center;height:46px;margin:0 16px 4px;background:#1B2431;font:600 22px "Barlow Condensed"}.B .g i{height:100%}.B .g .h{padding-left:12px}.B .g .w{text-align:right;padding-right:12px}.B .g .s{background:#2A3546;height:100%;display:grid;place-items:center}.B .g .s.k{color:#FFD23F}
+.B td{font:600 19px "Barlow Condensed";border-top:1px solid #263141}.B th{color:#A9B4C3}.B td .t i{width:5px;height:22px}.B tr.che{background:#2A63D6}.B tr.che td{color:#fff}.B tr.che .t i{background:#fff!important}.B .tb{padding:0 10px}.B .pt{font-size:22px;font-weight:700}
+.B .nav{background:#0B1017;color:#A9B4C3}.B .nav .on{color:#FFD23F}
+.B .ev{display:grid;grid-template-columns:54px 6px 1fr;gap:10px;align-items:center;min-height:54px;margin:0 16px;border-top:1px solid #263141;font-size:15px;line-height:1.3}.B .ev>b{font:700 22px "Barlow Condensed";color:#FFD23F}.B .ev i{height:26px}.B .ev span{color:#A9B4C3;display:block;font-size:14px}
+.B .st{display:grid;grid-template-columns:78px 1fr 78px;align-items:center;margin:0 16px;height:52px;border-top:1px solid #263141;text-align:center}.B .st b{font:700 30px "Barlow Condensed"}.B .st b:first-child{text-align:left}.B .st b:last-child{text-align:right}.B .st .lo{color:#8D99A9}.B .st em{font-style:normal;font-size:14px;color:#C3CCD8}
+
+/* C */
+.C{background:#1230F5;color:#0B1550;font-family:"Albert Sans",sans-serif}
+.C .hero{color:#fff;padding:22px 20px 26px;text-align:center}.C .hero p{font-size:14px;color:#DDE3FF}.C .hero h3{font:400 31px/1.08 Marcellus;text-transform:uppercase;margin:6px 0 16px}
+.C .hero h3 small{font-size:.72em;text-transform:none}.C .cr{display:flex;justify-content:center;align-items:center;gap:18px}.C .cr span{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center}.C .cr .c{width:68px;height:68px}.C .cr b{font:400 44px Marcellus;min-width:84px}
+.C .sheet{background:#fff;border-radius:22px 22px 0 0;padding:20px 0 14px;min-height:460px}.C h4{font:400 21px Marcellus;padding:0 20px;margin-bottom:10px}
+.C .nx{display:flex;gap:10px;overflow-x:auto;padding:0 20px 20px;scrollbar-width:none}.C .nx div{flex:0 0 132px;border-radius:14px;background:#E9EDFF;padding:14px 12px;font-size:13px;line-height:1.4}.C .nx .c{width:38px;height:38px;margin-bottom:10px}.C .nx b{display:block;font-size:14px;font-weight:700}
+.C .pos{margin:0 20px 22px;background:#1230F5;color:#fff;border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:16px}.C .pos b{font:400 46px/1 Marcellus}.C .pos p{font-size:14px;line-height:1.4}
+.C .g{display:grid;grid-template-columns:1fr 62px 1fr;align-items:center;min-height:46px;margin:0 20px;border-top:1px solid #DDE2F7;font-size:14px;font-weight:500}.C .g .w{text-align:right}.C .g .s{text-align:center;font-size:16px;font-weight:700}
+.C td{font-size:14px;font-weight:500;border-top:1px solid #DDE2F7}.C th{color:#5A6391}.C td .c{width:22px;height:22px}.C tr.che{background:#1230F5}.C tr.che td{color:#fff}.C tr.che .c{background:#fff;border-radius:50%;padding:1px}.C .pt{font-size:16px;font-weight:700}.C .tb{padding:0 12px}
+.C .nav{background:#fff;border-top:1px solid #DDE2F7;color:#5A6391;padding:7px 10px}.C .nav button{min-height:50px;border-radius:25px}.C .nav .on{background:#1230F5;color:#fff}
+.C .ev{display:grid;grid-template-columns:52px 1fr;align-items:baseline;margin:0 20px;padding:10px 0;border-top:1px solid #DDE2F7;font-size:14px}.C .ev b{font-weight:700}.C .ev>b{font-size:16px;color:#1230F5}.C .ev span{color:#5A6391}
+.C .st{margin:0 20px;padding:10px 0;border-top:1px solid #DDE2F7;display:grid;grid-template-columns:70px 1fr 70px;align-items:center;text-align:center;font-size:14px}.C .st b{font-size:20px;font-weight:700}.C .st b:first-child{color:#1230F5;text-align:left}.C .st b:last-child{text-align:right}.C .sp{height:22px}
+</style></head><body>
+<div class="top"><div><h1>Camisa 12: 3 opções de visual</h1><p>Os mesmos dados nas três, organizados do jeito de cada referência. São dados reais da ESPN de 27/12/2026, às 7h, horário de Brasília. É só o desenho: nada atualiza ainda.</p></div>
+<div class="sw" role="group" aria-label="Tela"></div></div>
+<div class="row"></div>
+<script>
+const T={ARS:['Arsenal',359,'#E20520'],MNC:['Man City',382,'#99C5EA'],BHA:['Brighton',331,'#2F4BFF'],LIV:['Liverpool',364,'#D11317'],AVL:['Aston Villa',362,'#8C2A55'],LEE:['Leeds',357,'#FFFFFF'],BRE:['Brentford',337,'#F42727'],HUL:['Hull City',306,'#F28800'],NEW:['Newcastle',361,'#C9CED6'],CHE:['Chelsea',363,'#2A63D6'],TOT:['Tottenham',367,'#FFFFFF'],BOU:['Bournemouth',349,'#F42727'],NFO:['Nottingham',393,'#C8102E'],EVE:['Everton',368,'#2F4BFF'],SUN:['Sunderland',366,'#EB172B'],COV:['Coventry',388,'#87CCED'],FUL:['Fulham',370,'#FFFFFF'],IPS:['Ipswich',373,'#2F4BFF'],CRY:['Crystal Palace',384,'#2F4BFF'],MAN:['Man United',360,'#DA020E']};
+const tab=[['ARS',37,16,14],['MNC',34,17,12],['BHA',33,17,25],['LIV',30,17,7],['AVL',28,17,8],['LEE',27,17,8],['BRE',26,17,12],['HUL',25,17,6],['NEW',25,17,3],['CHE',23,16,1],['TOT',23,17,1],['BOU',23,17,-1],['NFO',18,16,-4],['EVE',18,17,-7],['SUN',17,17,-9],['COV',16,16,-17],['FUL',13,17,-12],['IPS',13,17,-17],['CRY',12,16,-16],['MAN',11,16,-14]];
+const hoje=[['MAN','NFO','13:30'],['CRY','ARS','16:00']];
+const ontem=[['AVL','LEE','2-0'],['EVE','SUN','0-2'],['FUL','BHA','0-4'],['IPS','BRE','0-0'],['TOT','BOU','1-0'],['HUL','LIV','1-1'],['NEW','MNC','1-2']];
+const prox=[['IPS','30/12, 17:15','Fora'],['NEW','03/01, 11:00','Casa'],['CRY','06/01, 16:30','Fora'],['MAN','10/01, 13:30','Casa, FA Cup']];
+const forma=['D','V','V','E','D'];
+const ev=[["9'",'AVL','Gol de Alysson','Passe de Johan Manzambi'],["37'",'AVL','Gol de Alysson','Passe de Johan Manzambi'],["55'",'AVL','João Gomes expulso','2º amarelo'],["62'",'CHE','Entra Cole Palmer','Sai Malo Gusto'],["62'",'CHE','Entra João Pedro','Sai Roméo Lavia']];
+const st=[['Posse','68%','32%',68,32],['Finalizações','19','8',19,8],['No gol','5','3',5,3],['Escanteios','8','0',8,0],['Passes certos','90%','75%',90,75],['Faltas','12','24',12,24]];
+const im=k=>`<img class="c" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${T[k][1]}.png">`,nm=k=>T[k][0],bar=k=>`<i style="background:${T[k][2]}"></i>`;
+const pills=`<div class="pl">${forma.map(f=>`<i class="${f}">${f}</i>`).join('')}</div>`;
+const sg=n=>n>0?'+'+n:(''+n).replace('-','−'),sc=s=>s.replace('-',' - ');
+const table=(o,rows)=>`<table><thead><tr><th>#</th><th>Time</th><th>J</th><th>SG</th><th>Pts</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r[0]=='CHE'?'che':''}"><td>${tab.indexOf(r)+1}</td><td><span class="t">${o=='B'?bar(r[0]):im(r[0])}${nm(r[0])}</span></td><td>${r[2]}</td><td>${sg(r[3])}</td><td class="pt">${r[1]}</td></tr>`).join('')}</tbody></table>`;
+const near=tab.slice(7,12);
+const gA=g=>`<div class="g n"><span class="h">${nm(g[0])}</span>${im(g[0])}<span class="s ${g[2].includes('-')?'f':''}">${sc(g[2])}</span>${im(g[1])}<span>${nm(g[1])}</span></div>`;
+const gB=g=>`<div class="g n">${bar(g[0])}<span class="h">${g[0]}</span><span class="s ${g[2].includes(':')?'k':''}">${sc(g[2])}</span><span class="w">${g[1]}</span>${bar(g[1])}</div>`;
+const gC=g=>`<div class="g n"><span>${nm(g[0])}</span><span class="s">${sc(g[2])}</span><span class="w">${nm(g[1])}</span></div>`;
+const V={
+A:{inicio:()=>`<div class="hd"><b>Camisa 12</b><div class="days"><span>Sex. 25</span><span>Ontem</span><span class="on">Hoje</span><span>Amanhã</span><span>Ter. 29</span></div></div>
+<div class="card"><h3>Chelsea <span>Premier League</span></h3><div class="vs"><div>${im('COV')}Coventry</div><div class="m n"><b>11:00</b><span>Hoje</span></div><div>${im('CHE')}Chelsea</div></div><div class="frm">Últimos 5 do Chelsea ${pills}</div></div>
+<div class="card"><h3>Outros jogos de hoje</h3>${hoje.map(gA).join('')}</div><div class="card"><h3>Classificação</h3>${table('A',near)}</div><div class="card" style="margin-bottom:12px"><h3>Resultados de ontem</h3>${ontem.map(gA).join('')}</div>`,
+jogo:()=>`<div class="hd" style="padding-bottom:14px"><b>Último jogo</b></div><div class="card"><div class="vs"><div>${im('CHE')}Chelsea</div><div class="m n"><b>0 - 2</b><span>Encerrado, 21/12</span></div><div>${im('AVL')}Aston Villa</div></div></div>
+<div class="card"><h3>Lances</h3>${ev.map(e=>`<div class="ev n"><b>${e[0]}</b><div><b>${e[2]}</b> <span>(${nm(e[1])})<br>${e[3]}</span></div></div>`).join('')}</div>
+<div class="card" style="margin-bottom:12px"><h3>Estatísticas</h3>${st.map(s=>`<div class="st n"><div><b>${s[1]}</b><em>${s[0]}</em><b>${s[2]}</b></div><div class="br"><i style="flex:${s[3]}"></i><i style="flex:${s[4]}"></i></div></div>`).join('')}</div>`,
+tabela:()=>`<div class="hd" style="padding-bottom:14px"><b>Classificação</b></div><div class="card" style="margin-bottom:12px">${table('A',tab)}</div>`},
+B:{inicio:()=>`<div class="hd">Camisa 12<span>Domingo, 27/12</span></div><div class="hero"><div class="bug">${bar('COV')}<b>COV<small>Coventry</small></b><em>16º</em></div><div class="bug">${bar('CHE')}<b>CHE<small>Chelsea</small></b><em>10º</em></div><div class="inf"><span class="clk n">HOJE 11:00</span>${pills}</div></div>
+<h3>Hoje</h3>${hoje.map(gB).join('')}<h3 style="margin-top:14px">Classificação</h3><div class="tb">${table('B',near)}</div><h3 style="margin-top:14px">Ontem</h3>${ontem.map(gB).join('')}<div style="height:12px"></div>`,
+jogo:()=>`<div class="hd">Último jogo<span>21/12, Stamford Bridge</span></div><div class="hero"><div class="bug">${bar('CHE')}<b>CHE</b><u class="n">0</u></div><div class="bug">${bar('AVL')}<b>AVL</b><u class="n">2</u></div><div class="inf"><span class="clk">ENCERRADO</span><span>Premier League</span></div></div>
+<h3>Lances</h3>${ev.map(e=>`<div class="ev n"><b>${e[0]}</b>${bar(e[1])}<div>${e[2]} <span>${e[3]}</span></div></div>`).join('')}<h3 style="margin-top:14px">Números do jogo</h3>${st.map(s=>`<div class="st n"><b class="${s[3]<s[4]?'lo':''}">${s[1]}</b><em>${s[0]}</em><b class="${s[4]<s[3]?'lo':''}">${s[2]}</b></div>`).join('')}<div style="height:12px"></div>`,
+tabela:()=>`<div class="hd">Classificação<span>Premier League</span></div><div class="tb">${table('B',tab)}</div>`},
+C:{inicio:()=>`<div class="hero"><p>Hoje, 11:00, fora de casa</p><h3>Coventry<br><small>x</small> Chelsea</h3><div class="cr"><span>${im('COV')}</span><span>${im('CHE')}</span></div></div><div class="sheet"><div class="pos"><b class="n">10º</b><p>23 pontos em 16 jogos.<br>A 7 do Liverpool, o 4º.</p></div>
+<h4>Próximos do Chelsea</h4><div class="nx">${prox.map(p=>`<div>${im(p[0])}<b>${nm(p[0])}</b>${p[1]}<br>${p[2]}</div>`).join('')}</div><h4>Hoje na Premier League</h4>${hoje.map(gC).join('')}<div class="sp"></div><h4>Ontem</h4>${ontem.map(gC).join('')}</div>`,
+jogo:()=>`<div class="hero"><p>Encerrado, 21/12, Stamford Bridge</p><h3>Chelsea<br><small>x</small> Aston Villa</h3><div class="cr"><span>${im('CHE')}</span><b class="n">0-2</b><span>${im('AVL')}</span></div></div><div class="sheet"><h4>Lances</h4>${ev.map(e=>`<div class="ev n"><b>${e[0]}</b><div><b>${e[2]}</b> <span>(${nm(e[1])})<br>${e[3]}</span></div></div>`).join('')}<div class="sp"></div><h4>Estatísticas</h4>${st.map(s=>`<div class="st n"><b>${s[1]}</b><span>${s[0]}</span><b>${s[2]}</b></div>`).join('')}</div>`,
+tabela:()=>`<div class="hero" style="padding-bottom:20px"><h3 style="margin:0">Classificação</h3></div><div class="sheet"><div class="tb">${table('C',tab)}</div></div>`}};
+const N={inicio:['Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],jogo:['Jogo','<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>'],tabela:['Tabela','<path d="M4 6h16M4 12h16M4 18h16"/>']};
+const O={A:['A. Cartões','Referência: FotMob. Claro, organizado, leitura rápida.'],B:['B. Transmissão','Referência: placar de TV. Escuro, número enorme, cor do clube na tarja.'],C:['C. Clube','Referência: app oficial do Chelsea. Azul forte, escudo grande, menos jogos por tela.']};
+let cur='inicio';
+function draw(){document.querySelector('.sw').innerHTML=Object.entries(N).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k==cur}">${v[0]}</button>`).join('');
+const r=document.querySelector('.row'),x=r.scrollLeft;
+r.innerHTML=Object.entries(O).map(([k,o])=>`<section class="opt"><h2>${o[0]}</h2><p>${o[1]}</p><div class="ph ${k}"><div class="sc">${V[k][cur]()}</div><div class="nav">${Object.entries(N).map(([s,v])=>`<button data-s="${s}" class="${s==cur?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${v[1]}</svg>${v[0]}</button>`).join('')}</div></div></section>`).join('');r.scrollLeft=x}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){cur=b.dataset.s;draw()}});draw();
+</script></body></html>
