@@ -90,7 +90,9 @@ tr.che td{background:var(--claro);font-weight:700}
 /* ranking */
 .rk{padding:8px 0;display:grid;grid-template-columns:26px 28px 1fr auto;gap:10px;align-items:center;margin:0 20px;min-height:56px;border-top:1px solid var(--linha)}.rk>i{font-style:normal;color:var(--apoio);text-align:right}.rk b{font-weight:600;font-size:15px}.rk small{display:block;font-size:13px;color:var(--apoio)}.rk .n{font-size:20px;font-weight:700}
 .rk.che{background:var(--claro);margin:0 8px;padding:8px 12px;border-radius:12px;border-top-color:transparent}
-.rk.p1{min-height:84px;grid-template-columns:26px 52px 1fr auto}.rk.p1 b{font:400 23px/1.15 Marcellus,serif}.rk.p1 .n{font:400 42px/1 Marcellus,serif;color:var(--azul);font-variant-numeric:lining-nums}
+.rk.top3{min-height:72px;grid-template-columns:26px 48px 1fr auto}.rk.top3 .e{justify-self:center}.rk.top3>i{font-weight:700;color:var(--azul)}.rk.top3 b{font:400 20px/1.15 Marcellus,serif}.rk.top3 .n{font:400 32px/1 Marcellus,serif;color:var(--azul);font-variant-numeric:lining-nums}
+.rk.p1{min-height:84px}.rk.p1 b{font-size:23px}.rk.p1 .n{font-size:42px}.rk.top3 .n.lo{font-size:26px}.rk.p1 .n.lo{font-size:32px}.rk>span{min-width:0;overflow-wrap:anywhere}.rk>.n{overflow-wrap:normal}
+@media(max-width:350px){.rk.top3{grid-template-columns:22px 40px 1fr auto;gap:8px}.rk.top3 b{font-size:18px}.rk.top3 .n.lo,.rk.p1 .n.lo{font-size:24px}.rk.p1 .e{width:40px;height:40px}}
 
 .rx{padding:7px 0;display:grid;grid-template-columns:1fr 88px 36px;gap:12px;align-items:center;margin:0 20px;min-height:54px;border-top:1px solid var(--linha)}.rx small{display:block;font-size:13px;color:var(--apoio)}.rx i{display:block;height:6px;border-radius:3px;background:var(--linha);overflow:hidden}.rx u{display:block;height:100%;background:var(--azul);border-radius:3px}.rx b{text-align:right;font-weight:700;font-size:16px}
 
