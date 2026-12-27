@@ -265,6 +265,7 @@ async function numeros() {
   if (ex) {
     const r = await D.jogadores();
     if (!r) { setTimeout(() => rota().a === 'numeros' && modo === 'jog' && EX[cat] && desenha(), 4000); return topo('Estatísticas') + `<div class="folha">${ms}${abas(CJ, cat, 'cat', false)}<p class="vazio" role="status">Juntando os números de todos os jogadores. Leva menos de 1 minuto e aparece sozinho.</p></div>`; }
+    if (r.falha) return topo('Estatísticas') + `<div class="folha">${ms}${abas(CJ, cat, 'cat', false)}<p class="vazio">A fonte não liberou estes números agora. Os outros rankings e o raio-x funcionam normalmente.</p></div>`;
     em = r.em; L = r.js.filter(x => ex[0](x) > 0 && x.min > 0).sort((a, b) => ex[0](b) - ex[0](a) || ex[3](b) - ex[3](a)).slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t), c: ex[1](x), t: x.t, v: ex[0](x), f: n1(ex[0](x)) }));
   } else
   if (jog) { const v = cat === 'cs' ? await D.goleiros() : await D.ranking(cat === 'goals' ? 'goalsLeaders' : cat === 'assists' ? 'assistsLeaders' : cat); L = v.slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t) + (x.x ? `, ${x.x} jogos` : ''), t: x.t, v: x.v, f: n1(x.v) })); }

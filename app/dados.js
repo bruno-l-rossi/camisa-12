@@ -168,6 +168,6 @@ export async function numerosTimes() {
 }
 // Números de todos os jogadores, juntados pelo serviço de avisos. Devolve null enquanto ele monta a 1ª versão.
 export async function jogadores() {
-  const u = '/api/jogadores', r = await pega(u, 600); if (!r.js) { mem.delete(u); return null; }
+  const u = '/api/jogadores', r = await pega(u, 600); if (r.falha && !r.js) { mem.delete(u); return { em: 0, js: [], falha: true }; } if (!r.js) { mem.delete(u); return null; }
   return r;
 }

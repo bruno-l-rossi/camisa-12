@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { NOMES } from '../app/nomes.js';
 
 const VALE = 3 * 3600e3, LOTE = 20;
-const pega = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`fonte ${r.status}`); return r.json(); };
+const pega = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'camisa-12/1.0' } }); if (!r.ok) throw new Error(`fonte ${r.status} ${new URL(u).hostname}`); return r.json(); };
 const cod = (ref, t) => ref?.$ref?.match(new RegExp(`/${t}/(\\d+)`))?.[1];
 const ano = () => { const d = new Date(); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
 const base = a => `https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1/seasons/${a}`;
@@ -12,7 +12,8 @@ const base = a => `https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng
 export class Numeros extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.kv = ctx.storage; }
   async le() {
-    const d = await this.kv.get('pronto');
+    const d = await this.kv.get('pronto'), falha = Date.now() - (await this.kv.get('falha') || 0) < 600e3; // depois de uma recusa, espera 10 min
+    if (falha) return d || { em: 0, js: null, falha: true };
     if ((!d || Date.now() - d.em > VALE) && (await this.kv.getAlarm()) == null) await this.kv.setAlarm(Date.now() + 50);
     return d || { em: 0, js: null };
   }
@@ -24,8 +25,8 @@ export class Numeros extends DurableObject {
       if (f.i >= f.xs.length) { await this.kv.put('pronto', { em: Date.now(), js: f.js }); await this.kv.delete('fila'); return; }
       await this.kv.put('fila', f); await this.kv.setAlarm(Date.now() + 500);
     } catch (e) {
-      console.error('numeros', e.message); if (!f) return; // na próxima visita começa de novo
-      if (++f.erros > 5) return void await this.kv.delete('fila');
+      console.error('numeros', e.message); if (!f) return void await this.kv.put('falha', Date.now());
+      if (++f.erros > 5) { await this.kv.put('falha', Date.now()); return void await this.kv.delete('fila'); }
       await this.kv.put('fila', f); await this.kv.setAlarm(Date.now() + 20e3);
     }
   }
