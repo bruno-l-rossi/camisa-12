@@ -21,7 +21,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Ícone: as costas da camisa, gola em cima e o 12 grande em branco.
 - Rankings: os 3 primeiros em destaque, com escudo, nome e número maiores. O 1º é o maior.
 - Raio-x: barra cheia é o 1º lugar, em 1 cor só. Posição sempre escrita ao lado.
-- Tela do jogo: gols, pênaltis perdidos e expulsões sempre à vista, do mais recente pro mais antigo. Gol em cartão com foto, pênalti perdido só com contorno vermelho. Trocas, amarelos, números secundários e mapa de chutes abrem no toque e ficam como a pessoa deixou.
+- Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões sempre à vista, do mais recente pro mais antigo. Gol em cartão com foto, gol anulado e pênalti perdido só com contorno vermelho. Trocas, amarelos, números secundários e mapa de chutes abrem no toque e ficam como a pessoa deixou.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.
 - Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5 (testadas pra daltonismo). A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.

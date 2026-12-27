@@ -16,6 +16,7 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/fotos.js` | Liga cada jogador à foto dele. Refaça com `npm run fotos` quando a janela de transferências fechar |
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
+| `app/lances.js` | Junta os gols anulados aos lances do jogo |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
 | `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz esse arquivo às 9h e às 23h |
@@ -56,6 +57,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
 - Na Premier League, a linha e o lado de cada titular vêm da escalação oficial da liga. Se ela não responder em 3 segundos, e nas copas, vale o lugar na formação que a ESPN manda: em 168 jogos, os dois bateram em 323 de 336 times.
 - O aviso de escalação usa só a ESPN.
+- Gol anulado aparece na tela do jogo e não gera aviso. O do VAR vem da ESPN, com o autor; se ela não trouxer, vale o registro da Premier League, só com o time. O do árbitro vem da Premier League, que informa quem estava impedido e não quem chutou; por isso o cartão mostra o time. Em copa, só aparece o do VAR.
 - O xG do jogo vem da ESPN. Jogo sem esse dado, como os amistosos, fica sem a linha.
 - A fonte da Premier League também não é oferecida oficialmente a apps de fora.
 - Escalação e fim de jogo avisam só do Chelsea.

@@ -2,6 +2,7 @@ import * as D from './dados.js';
 import * as A from './avisos.js';
 import { FOTOS } from './fotos.js';
 import { linhas, oficiais, curto, entrou } from './campo.js';
+import { comAnulados } from './lances.js';
 const { CHE } = D, $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -74,22 +75,23 @@ function avisos() {
 const silencio = (id, sim) => sim ? `<div class="cx">${I.mudo}<span><b>Jogo silenciado</b><small>Placar, lances e avisos ficam escondidos quando a bola rolar.</small></span><button data-som="${h(id)}">Reativar</button></div>` : `<div class="cx">${I.mudo}<span><b>Vai ver depois?</b><small>Silencie pra não levar spoiler no app nem nos avisos.</small></span><button data-mudo="${h(id)}">Silenciar</button></div>`;
 
 /* ---------- jogo ---------- */
-const TIPO = k => { const t = k.type?.type || ''; return t === 'own-goal' ? 'contra' : k.scoringPlay ? 'gol' : t.startsWith('penalty') ? 'perdido' : t === 'substitution' ? 'troca' : t.startsWith('yellow') ? 'am' : t.startsWith('red') ? 'vm' : ({ halftime: 'int', 'end-regular-time': 'fim' })[t]; };
-function lances(d) {
+const TIPO = k => { const t = k.type?.type || ''; return k.anulado ? 'anulado' : t === 'own-goal' ? 'contra' : k.scoringPlay ? 'gol' : t.startsWith('penalty') ? 'perdido' : t === 'substitution' ? 'troca' : t.startsWith('yellow') ? 'am' : t.startsWith('red') ? 'vm' : ({ halftime: 'int', 'end-regular-time': 'fim' })[t]; };
+const daLiga = d => d.header.league?.slug === 'eng.1' || /premier league/i.test(d.header.league?.name || '');
+function lances(d, linha) {
   const c = lados(d), p = [0, 0];
-  return (d.keyEvents || []).filter(k => !k.shootout).map(k => {
+  return comAnulados(d, linha).map(k => {
     const t = TIPO(k); if (!t) return null;
     const i = c[0].id === k.team?.id ? 0 : 1; if (k.scoringPlay) p[i]++;
     const a = (k.participants || []).map(x => ({ id: x.athlete.id, n: x.athlete.displayName }));
-    return { t, m: k.clock?.displayValue || '', i, a, pl: p.join('-'), sub: k.type.type, seg: /second yellow/i.test(k.text || '') };
+    return { t, m: k.clock?.displayValue || '', i, a, pl: p.join('-'), sub: k.anulado || k.type.type, imp: k.impedido, seg: /second yellow/i.test(k.text || '') };
   }).filter(Boolean);
 }
 const lados = d => ['home', 'away'].map(l => { const c = d.header.competitions[0].competitors.find(x => x.homeAway === l); return { id: c.team.id, n: D.nome(c.team), g: c.score ?? '' }; });
-// Tela do jogo: gols, pênaltis perdidos e expulsões à vista, do mais recente pro mais antigo. O resto abre no toque.
-const GR = ['gol', 'contra', 'perdido'], sobre = n => (n || '').split(' ').at(-1);
+// Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões à vista, do mais recente pro mais antigo. O resto abre no toque.
+const GR = ['gol', 'contra', 'perdido', 'anulado'], sobre = n => (n || '').split(' ').at(-1);
 function grande(l, c) {
-  const p = l.a[0] || {}, f = FOTOS[p.id], perd = l.t === 'perdido';
-  const sub = l.t === 'contra' ? `Gol contra, a favor do ${h(c[l.i].n)}` : perd ? 'Pênalti perdido' : l.sub.includes('penalty') ? 'Gol de pênalti' : l.a[1] ? `Gol, passe de ${h(l.a[1].n)}` : l.sub.includes('free-kick') ? 'Gol de falta' : 'Gol';
+  const p = l.a[0] || {}, f = FOTOS[p.id], anul = l.t === 'anulado', perd = anul || l.t === 'perdido';
+  const sub = l.t === 'contra' ? `Gol contra, a favor do ${h(c[l.i].n)}` : anul ? (l.sub === 'var' ? 'Gol anulado pelo VAR' : l.imp ? `Gol anulado, impedimento de ${h(l.imp)}` : 'Gol anulado pelo árbitro') : perd ? 'Pênalti perdido' : l.sub.includes('penalty') ? 'Gol de pênalti' : l.a[1] ? `Gol, passe de ${h(l.a[1].n)}` : l.sub.includes('free-kick') ? 'Gol de falta' : 'Gol';
   return `<div class="lg ${perd ? 'perd' : ''}"><span class="m">${h(l.m)}</span><span class="ft">${f && !semFoto.has(p.id) ? `<img class="gf" alt="" data-foto="${h(p.id)}" src="${FT}110x140/${f}.png">` : ''}${esc(c[l.i].id, 20)}</span><span><b>${h(p.n || c[l.i].n)}</b><small>${sub}</small><span class="sr"> (${h(c[l.i].n)})</span></span><span class="pl">${perd ? I.contra : l.pl}</span></div>`;
 }
 function miudo(l, c) {
@@ -104,7 +106,7 @@ document.addEventListener('toggle', e => { const k = e.target.dataset?.dob; if (
 async function vJogo(d, L, c) {
   const V = [...L].reverse(), topo = V.filter(l => GR.includes(l.t) || l.t === 'vm'), resto = V.filter(l => ['troca', 'am'].includes(l.t)), n = k => resto.filter(l => l.t === k).length;
   const st = await vNumeros(d, c), mapa = vChutes(d, c), acabou = d.header.competitions[0].status.type.state === 'post';
-  return `${topo.some(l => GR.includes(l.t)) ? '' : `<p class="vazio sg">${acabou ? 'Jogo sem gols.' : 'Sem gols até agora.'}</p>`}${topo.map(l => GR.includes(l.t) ? grande(l, c) : miudo(l, c)).join('')}
+  return `${topo.some(l => ['gol', 'contra'].includes(l.t)) ? '' : `<p class="vazio sg">${acabou ? 'Jogo sem gols.' : 'Sem gols até agora.'}</p>`}${topo.map(l => GR.includes(l.t) ? grande(l, c) : miudo(l, c)).join('')}
 ${resto.length ? dobra('trocas', I.troca, 'Trocas e amarelos', [qt(n('troca'), 'troca', 'trocas'), qt(n('am'), 'amarelo', 'amarelos')].filter(Boolean).join(', '), resto.map(l => miudo(l, c)).join('')) : ''}
 <div class="vao"></div>${st}${mapa ? dobra('mapa', I.jogo, 'Mapa de chutes', `De onde saiu cada um dos ${chutes(d).length} chutes`, mapa) : ''}`;
 }
@@ -131,7 +133,7 @@ document.addEventListener('error', e => { const i = e.target.dataset?.foto; if (
 async function vEscala(d, L, c) {
   const rs = c.map(t => d.rosters?.find(r => r.team.id === t.id)).filter(r => r?.roster?.some(p => p.starter));
   if (rs.length < 2) return '<p class="vazio">A escalação sai cerca de 1 hora antes do jogo.</p>';
-  const of = d.header.league?.slug === 'eng.1' || /premier league/i.test(d.header.league?.name || '') ? await D.escalaOficial(c[0].id, c[1].id, d.header.competitions[0].date) : null;
+  const of = daLiga(d) ? await D.escalaOficial(c[0].id, c[1].id, d.header.competitions[0].date) : null;
   const ti = r => r.roster.filter(p => p.starter), la = r => oficiais(of?.[r.team.id], ti(r)), forma11 = r => la(r) ? of[r.team.id].formation.formation || r.formation : r.formation;
   const m = marcas(L), fim = d.header.competitions[0].status.type.state === 'post'; fichas = {};
   const desc = p => { const x = m[p.athlete.id] || {}; return [x.gol && `${x.gol} gol${x.gol > 1 ? 's' : ''}`, x.contra && 'gol contra', x.passe && `${x.passe} assistência${x.passe > 1 ? 's' : ''}`, x.am && 'amarelo', x.vm && 'expulso', x.sai && `saiu aos ${x.sai}`].filter(Boolean).join(', '); };
@@ -201,7 +203,7 @@ ${e.length ? `<div class="vao"></div><h2>Últimos confrontos</h2>${e.map(x => { 
 }
 async function jogo(id, v) {
   if (!id) return topo('Jogo') + `<div class="folha">${falhou ? erro : busca}</div>`;
-  const d = await D.resumo(id), k = d.header.competitions[0], c = lados(d), s = k.status.type, L = lances(d), est = d.gameInfo?.venue?.fullName, sj = D.semJogo(s.name), pr = s.state === 'pre' || sj, par = D.parado({ st: s.name }), sh = sj || k.timeValid === false;
+  const d = await D.resumo(id), k = d.header.competitions[0], c = lados(d), s = k.status.type, L = lances(d, s.state !== 'pre' && daLiga(d) ? await D.linhaOficial(c[0].id, c[1].id, k.date, s.state === 'in') : null), est = d.gameInfo?.venue?.fullName, sj = D.semJogo(s.name), pr = s.state === 'pre' || sj, par = D.parado({ st: s.name }), sh = sj || k.timeValid === false;
   const op = pr ? [['previa', 'Antes do jogo'], ['escala', 'Escalação']] : [['jogo', 'Jogo'], ['escala', 'Escalação']], at = op.some(o => o[0] === aba) ? aba : op[0][0];
   const gols = i => { const g = {}; L.filter(l => l.i === i && (l.t === 'gol' || l.t === 'contra')).forEach(l => (g[l.a[0]?.n + (l.t === 'contra' ? ' (contra)' : '')] ||= []).push(l.m)); return Object.entries(g).map(([n, m]) => `${h(n)} ${h(m.join(', '))}`).join('<br>'); };
   const ps = k.competitors.map(x => x.shootoutScore).filter(x => x != null), pen = ps.length === 2 ? ['home', 'away'].map(l => k.competitors.find(x => x.homeAway === l).shootoutScore).join('-') : '';

@@ -105,14 +105,19 @@ export async function doChelsea() {
 export const semPista = xs => { const ms = xs.filter(j => mudo(j.id) && !semJogo(j.st) && !jogos.has(j.id) && Date.parse(j.d) < Date.now()); return xs.filter(j => !ms.some(m => m.lg === j.lg && j.d > m.d)); };
 // Escalação oficial, com a linha e o lado de cada titular. Sem resposta em 3 s, ou fora da Premier League, devolve null e vale a da ESPN.
 const PL = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api', PLT = { 359:3,382:43,331:36,364:14,362:7,357:2,337:94,306:88,361:4,363:8,367:6,349:91,393:17,368:11,366:56,388:9,370:54,373:40,384:31,360:1 };
-export async function escalaOficial(h, a, data) {
+const ate3s = f => Promise.race([f().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
+async function partida(h, a, data) {
   const r = RODADAS[`${h}-${a}`]; if (!r || Math.abs(Date.parse(data) - Date.UTC(TEMPORADA + 1, 0, 1)) > 200 * 864e5) return null;
-  const busca = async () => {
-    const m = (await pega(`${PL}/v1/competitions/8/seasons/${TEMPORADA}/matchweeks/${r}/matches?_limit=20`, 3600)).data.find(x => +x.homeTeam.id === PLT[h] && +x.awayTeam.id === PLT[a]);
-    if (!m) return null; const e = await pega(`${PL}/v3/matches/${m.matchId}/lineups`, 60); return { [h]: e.home_team, [a]: e.away_team };
-  };
-  return Promise.race([busca().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
+  return (await pega(`${PL}/v1/competitions/8/seasons/${TEMPORADA}/matchweeks/${r}/matches?_limit=20`, 3600)).data.find(x => +x.homeTeam.id === PLT[h] && +x.awayTeam.id === PLT[a]);
 }
+export const escalaOficial = (h, a, data) => ate3s(async () => {
+  const m = await partida(h, a, data); if (!m) return null; const e = await pega(`${PL}/v3/matches/${m.matchId}/lineups`, 60); return { [h]: e.home_team, [a]: e.away_team };
+});
+// Linha do tempo oficial, com o time no código da ESPN. É de onde vem o gol anulado pelo árbitro.
+export const linhaOficial = (h, a, data, vivo) => ate3s(async () => {
+  const m = await partida(h, a, data); if (!m) return null; const de = { [PLT[h]]: h, [PLT[a]]: a };
+  return (await pega(`${PL}/v1/matches/${m.matchId}/timeline`, vivo ? 12 : 3600)).map(e => ({ ...e, time: de[e.teamId] }));
+});
 // Gols esperados dos 2 times, num pedido só. Sem o dado, ou zerado (amistoso), devolve null e a linha não aparece.
 export async function xg(liga, id, casa) {
   if (!/^[a-z0-9._-]+$/i.test(liga || '')) return null; const u = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${liga}/events/${id}/competitions/${id}/competitors/${casa}/statistics`;
