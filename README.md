@@ -17,7 +17,7 @@ Depois abra pelo ícone e toque em **Ligar** no cartão Avisos. Chega um aviso d
 
 - **Acompanhar a rodada:** todos os jogos por horário, com setas pra rodada anterior e a próxima.
 - **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
-- **Receber avisos:** cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea. Ao expandir o aviso de gol, aparecem os outros jogos rolando.
+- **Receber avisos:** cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
 - **Ver a tabela** geral, em casa e fora.
 - **Comparar times no gráfico:** a posição do Chelsea e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
@@ -42,7 +42,7 @@ No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem
 
 **O aviso de gol não chega.** No iPhone, ele só funciona pelo ícone da Tela de Início, com iOS 16.4 ou mais novo. Nos dois sistemas, veja se as notificações do app estão liberadas nos ajustes do celular.
 
-**Como vejo os outros jogos no aviso?** No Android, toque na setinha. No iPhone, segure o aviso.
+**Como vejo os outros gols do jogo?** Toque no aviso. Ele abre a página do jogo, com todos os lances.
 
 **Quando devo silenciar?** Antes de a bola rolar. Depois, o placar já aparece ao abrir o app.
 

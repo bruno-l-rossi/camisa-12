@@ -6,8 +6,10 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let m = []; try { m = await (await (await caches.open('silenciados')).match('/silenciados')).json(); } catch { /* nada silenciado */ }
     // O celular exige mostrar algo a cada aviso recebido, então o texto sai neutro.
-    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, url: '/#/inicio' };
-    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/' } });
+    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, mudo: d.mudo, url: '/#/inicio' };
+    // Gol anulado só corrige o placar de quem ainda está na tela, sem som. Se a notificação já foi limpa, não aparece nada.
+    if (d.mudo && !(await self.registration.getNotifications({ tag: d.tag })).length) return;
+    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag && !d.mudo, silent: !!d.mudo, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/' } });
   })());
 });
 self.addEventListener('notificationclick', e => {

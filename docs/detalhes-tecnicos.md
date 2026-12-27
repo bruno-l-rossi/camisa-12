@@ -57,7 +57,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
 - Na Premier League, a linha e o lado de cada titular vêm da escalação oficial da liga. Se ela não responder em 3 segundos, e nas copas, vale o lugar na formação que a ESPN manda: em 168 jogos, os dois bateram em 323 de 336 times.
 - O aviso de escalação usa só a ESPN.
-- Gol anulado aparece na tela do jogo e não gera aviso. O do VAR vem da ESPN, com o autor; se ela não trouxer, vale o registro da Premier League, só com o time. O do árbitro vem da Premier League, que informa quem estava impedido e não quem chutou; por isso o cartão mostra o time. Em copa, só aparece o do VAR.
+- Gol anulado aparece na tela do jogo e não toca no celular. O do VAR vem da ESPN, com o autor; se ela não trouxer, vale o registro da Premier League, só com o time. O do árbitro vem da Premier League, que informa quem estava impedido e não quem chutou; por isso o cartão mostra o time. Em copa, só aparece o do VAR.
 - O xG do jogo vem da ESPN. Jogo sem esse dado, como os amistosos, fica sem a linha.
 - A fonte da Premier League também não é oferecida oficialmente a apps de fora.
 - Escalação e fim de jogo avisam só do Chelsea.
@@ -68,7 +68,9 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
 - `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.
 - `nomes.js` tem os nomes curtos dos 20 times desta temporada. Os que subirem aparecem com o nome da ESPN.
-- Cada gol vira um aviso novo na lista, sem apagar o anterior. Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
+- Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. No do Chelsea entram também a escalação e o fim de jogo. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
+- Gol anulado não toca. Se a notificação do jogo estiver na tela, o placar dela se corrige em silêncio; se você já limpou, nada aparece.
+- Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
 - O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.
 - O aviso depende de a fonte publicar o gol, então chega alguns segundos depois do lance.
 - Silenciar vale pro aparelho em que você tocou. Avisos de outros apps continuam chegando.

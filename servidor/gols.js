@@ -27,7 +27,7 @@ export function compara(antes, jogos) {
     estado[j.id] = g;
     if (j.ok && v.s !== 'post' && doChe(j)) novos.push({ id: j.id, tipo: 'fim' });
     dif.forEach((n, i) => {
-      if (n <= 0) return; const t = i ? j.a : j.h; // gol anulado não avisa: só atualiza o placar guardado
+      const t = i ? j.a : j.h; if (n < 0) novos.push({ id: j.id, tipo: 'anulado', time: t.n }); if (n <= 0) return;
       const seus = j.gols.filter(x => x.t === t.id).slice(-n), falta = j.gols.length < j.gh + j.ga;
       for (let k = 0; k < n; k++) novos.push({ id: j.id, tipo: 'gol', time: t.n, autor: falta ? null : seus[k] });
     });
@@ -35,28 +35,19 @@ export function compara(antes, jogos) {
   return { novos, estado };
 }
 
-const placar = j => `${j.h.n} ${j.gh}-${j.ga} ${j.a.n}`;
 const quem = g => g?.n ? `${g.n} ${g.m}${g.x ? ` (${g.x})` : ''}` : '';
-const autores = j => j.gols.map(quem).filter(Boolean).join(', ');
 
-// Monta 1 aviso só: o gol em cima e, embaixo, os outros jogos rolando. Jogo silenciado não entra em lugar nenhum.
-// Sai sem `tag` de propósito: com a mesma tag, o Android troca o aviso do gol anterior pelo novo.
+// 1 aviso por jogo com novidade: placar no título, com colchete em quem marcou, e só o último lance no texto. O resto fica na página do jogo.
+// A `tag` do jogo faz o celular trocar a notificação dele e deixar as dos outros quietas.
+// Gol anulado vai com `mudo`: o sw.js só corrige, sem som, a notificação que ainda está na tela.
 export function monta(novos, jogos, mudos = []) {
-  const m = new Set(mudos.map(String)), v = novos.filter(x => x.tipo === 'gol' && !m.has(x.id)); if (!v.length) return null;
-  const por = Object.fromEntries(jogos.map(j => [j.id, j])), ids = [...new Set(v.map(x => x.id))], um = v.length === 1 && v[0];
-  const rot = x => `Gol: ${x.time}`;
-  const titulo = um ? `${rot(um)}. ${placar(por[um.id])}` : ids.length === 1 ? `${v.length} gols. ${placar(por[ids[0]])}` : v.map(rot).join('. ');
-  const linhas = um ? [quem(um.autor)] : ids.length === 1 ? [autores(por[ids[0]])] : ids.map(i => linha(por[i]));
-  const vivos = jogos.filter(j => j.s === 'in' && !ids.includes(j.id) && !m.has(j.id)), outros = vivos.map(linha);
-  return { titulo, texto: [...linhas.filter(Boolean), ...(outros.length ? ['Outros jogos agora:', ...outros] : [])].join('\n'), ids: [...ids, ...vivos.map(j => j.id)], url: ids.length === 1 ? `/#/jogo/${ids[0]}` : '/#/inicio' };
-}
-const linha = j => { const a = autores(j); return placar(j) + (a ? `: ${a}` : ''); };
-
-// Fim do jogo do Chelsea: placar em cima, autores e os outros jogos rolando embaixo.
-export function montaFim(novos, jogos, mudos = []) {
-  const m = new Set(mudos.map(String)), f = novos.find(x => x.tipo === 'fim' && !m.has(x.id)); if (!f) return null;
-  const j = jogos.find(x => x.id === f.id), vivos = jogos.filter(x => x.s === 'in' && !m.has(x.id)), a = autores(j);
-  return { titulo: `Fim de jogo: ${placar(j)}`, texto: [j.pen && `Pênaltis: ${j.pen}`, a, ...(vivos.length ? ['Outros jogos agora:', ...vivos.map(linha)] : [])].filter(Boolean).join('\n'), tag: 'fim', ids: [j.id, ...vivos.map(x => x.id)], url: `/#/jogo/${j.id}` };
+  const m = new Set(mudos.map(String));
+  return [...new Set(novos.map(x => x.id))].filter(id => !m.has(id)).map(id => {
+    const j = jogos.find(x => x.id === id), meus = novos.filter(x => x.id === id), gols = meus.filter(x => x.tipo === 'gol'), mudo = meus.every(x => x.tipo === 'anulado');
+    const n = (t, g) => gols.some(x => x.time === t.n) ? `[${g}]` : g, ordem = x => j.gols.indexOf(x.autor);
+    const fim = meus.some(x => x.tipo === 'fim') && `Fim de jogo${j.pen ? ` (pênaltis ${j.pen})` : ''}`, lances = [...gols].sort((a, b) => ordem(b) - ordem(a)).map(x => quem(x.autor) || `Gol: ${x.time}`);
+    return { titulo: `${j.h.n} ${n(j.h, j.gh)} - ${n(j.a, j.ga)} ${j.a.n}`, texto: [mudo && `Gol anulado: ${meus[0].time}`, fim, ...lances].filter(Boolean).join('\n'), tag: 'jogo-' + id, ids: [id], url: `/#/jogo/${id}`, ...(mudo && { mudo }) };
+  });
 }
 
 // Escalação do Chelsea, 1 linha do aviso por linha da formação. `resumo` é a ficha da partida na fonte; devolve null enquanto os 11 não saem.
@@ -68,7 +59,7 @@ export function leEscala(resumo) {
 }
 export function montaEscala(e, j, mudos = []) {
   if (mudos.map(String).includes(j.id)) return null;
-  return { titulo: `${j.h.sg} x ${j.a.sg}${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: 'escala', ids: [j.id], url: `/#/jogo/${j.id}/escala` };
+  return { titulo: `${j.h.sg} x ${j.a.sg}${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: 'jogo-' + j.id, ids: [j.id], url: `/#/jogo/${j.id}/escala` };
 }
 
 // Quando olhar de novo: 15 s com bola rolando ou autor pendente, 1 min com jogo suspenso ou à espera da escalação, na hora do próximo jogo, ou em 3 h.

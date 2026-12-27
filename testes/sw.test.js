@@ -1,0 +1,28 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm';
+import { cabe } from '../servidor/push.js';
+// Roda o app/sw.js de verdade com um celular de mentira: `tela` são as notificações visíveis.
+function celular(mudos = []) {
+  const ouve = {}, c = { tela: [], abas: [], abriu: [] }, self = { location: { origin: 'https://x.dev' }, clients: { matchAll: async () => c.abas, openWindow: async u => { c.abriu.push(u); } }, addEventListener: (n, f) => { ouve[n] = f; }, registration: { getNotifications: async ({ tag }) => c.tela.filter(x => x.tag === tag), showNotification: async (title, o) => { await null; c.tela = [...c.tela.filter(x => !o.tag || x.tag !== o.tag), { title, ...o }]; } } };
+  vm.runInNewContext(fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), { self, String, URL, caches: { open: async () => ({ match: async () => Response.json(mudos) }) } });
+  c.chega = async (...as) => { const p = []; as.forEach(a => ouve.push({ data: { json: () => JSON.parse(cabe(a)) }, waitUntil: x => p.push(x) })); await Promise.all(p); };
+  c.toca = async n => { let p; ouve.notificationclick({ notification: { ...n, close: () => { c.tela = c.tela.filter(x => x !== n); } }, waitUntil: x => { p = x; } }); await p; };
+  return c;
+}
+const aviso = (id, titulo, texto) => ({ titulo, texto, tag: 'jogo-' + id, ids: [id], url: '/#/jogo/' + id });
+
+test('1 notificação por jogo: o gol novo troca só a do jogo dele, e toca de novo', async () => {
+  const c = celular(); await c.chega(aviso('1', 'A 1 - 0 B', 'X'), aviso('2', 'C 1 - 0 D', 'Y')); await c.chega(aviso('1', 'A 2 - 0 B', 'Z\nX'));
+  assert.deepEqual(c.tela.map(x => [x.title, x.body]), [['C 1 - 0 D', 'Y'], ['A 2 - 0 B', 'Z\nX']]); assert.ok(c.tela.every(x => x.renotify)); assert.equal(c.tela[1].data.url, '/#/jogo/1');
+});
+test('gol anulado: corrige sem som a que está na tela, e não cria nenhuma se ela foi limpa', async () => {
+  const c = celular(), nulo = { ...aviso('1', 'A 0 - 0 B', 'Gol anulado: A'), mudo: true }; await c.chega(aviso('1', 'A 1 - 0 B', 'X')); await c.chega(nulo);
+  assert.equal(c.tela.length, 1); assert.deepEqual([c.tela[0].title, c.tela[0].silent, c.tela[0].renotify], ['A 0 - 0 B', true, false]); c.tela = []; await c.chega(nulo); assert.equal(c.tela.length, 0);
+});
+test('jogo silenciado sem sinal: a notificação dele fica neutra, e a dos outros não muda', async () => {
+  const mudos = [], c = celular(mudos); await c.chega(aviso('1', 'A 1 - 0 B', 'X'), aviso('2', 'C 1 - 0 D', 'Y')); mudos.push('1'); await c.chega(aviso('1', 'A 2 - 0 B', 'Z'));
+  assert.equal(c.tela.length, 2); assert.equal(c.tela[1].title, 'Atualização da rodada'); assert.ok(!/A |X|Z/.test(c.tela[1].body + c.tela[1].title)); assert.equal(c.tela[0].title, 'C 1 - 0 D');
+});
+test('toque: abre a página do jogo, com o app fechado ou aberto', async () => {
+  const c = celular(); await c.chega(aviso('7', 'A [1] - 0 B', 'X')); await c.toca(c.tela[0]); assert.deepEqual(c.abriu, ['https://x.dev/#/jogo/7']);
+  const foi = []; c.abas = [{ focus: async () => foi.push('foco'), navigate: async u => foi.push(u) }]; await c.chega(aviso('7', 'A [2] - 0 B', 'X')); await c.toca(c.tela.at(-1)); assert.deepEqual(foi, ['foco', 'https://x.dev/#/jogo/7']); assert.equal(c.abriu.length, 1);
+});

@@ -1,6 +1,6 @@
 // Vigia dos gols e envio dos avisos. O site (pasta app) chega aqui por functions/api.
 import { DurableObject } from 'cloudflare:workers';
-import { ler, compara, monta, montaFim, montaEscala, leEscala, esperaEscala, proxima, CHE } from './gols.js';
+import { ler, compara, monta, montaEscala, leEscala, esperaEscala, proxima, CHE } from './gols.js';
 import { novaChave, valida, envia } from './push.js';
 
 const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que os avisos vão chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3;
@@ -90,7 +90,7 @@ export class Vigia extends DurableObject {
       const { novos, estado } = compara(v && agora - v.em < 4 * H3 / 3 && !(v.vivo && agora - v.em > 1800e3) ? v.jogos : {}, jogos);
       const esc = await this.escala(jogos, agora), ve = await this.kv.get('escala');
       volta = proxima(jogos, agora, estado, ve?.feito ? ve.id : ''); await this.kv.put('visto', { em: agora, vivo: jogos.some(j => j.s === 'in'), jogos: estado }); // guarda antes de enviar, pra não repetir aviso
-      if (novos.length || esc) await Promise.all([...aps].map(async ([k, a]) => { for (const m of [monta(novos, jogos, a.mudos), montaFim(novos, jogos, a.mudos), esc && montaEscala(esc.e, esc.j, a.mudos)]) if (m) await this.manda(k, a.sub, m); }));
+      if (novos.length || esc) await Promise.all([...aps].map(async ([k, a]) => { for (const m of [esc && montaEscala(esc.e, esc.j, a.mudos), ...monta(novos, jogos, a.mudos)]) if (m) await this.manda(k, a.sub, m); }));
     } catch (e) { console.error('vigia', e.message); const v = await this.kv.get('visto'); volta = agora + (v?.vivo ? 15e3 : 60e3); }
     finally { if (volta) await this.kv.setAlarm(Math.max(volta, Date.now() + 1000)); }
   }
