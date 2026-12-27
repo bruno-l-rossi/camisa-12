@@ -2,7 +2,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { ler, compara, monta, montaFim, montaEscala, leEscala, esperaEscala, proxima, CHE } from './gols.js';
 import { novaChave, valida, envia } from './push.js';
-export { Numeros } from './numeros.js';
 
 const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que os avisos vão chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3;
 const pega = async (u, base = FONTE) => { const r = await fetch(base + u, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`fonte ${r.status}`); return r.json(); };
@@ -16,7 +15,6 @@ export default {
     const v = env.VIGIA.getByName('unico');
     try {
       if (req.method === 'GET' && u.pathname === '/api/chave') return json({ chave: await v.publica() });
-      if (req.method === 'GET' && u.pathname === '/api/jogadores') return json(await env.NUMEROS.getByName('unico').le());
       if (req.method !== 'POST' || !/^application\/json/.test(req.headers.get('content-type') || '')) return json({ erro: 'nao existe' }, 404);
       const t = await req.text(); if (t.length > 8000) return json({ erro: 'grande' }, 413);
       let c; try { c = JSON.parse(t); } catch { return json({ erro: 'formato' }, 400); }

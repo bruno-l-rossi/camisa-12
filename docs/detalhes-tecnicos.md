@@ -17,9 +17,9 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
-| `servidor/numeros.js` | Junta os números de todos os jogadores |
+| `app/numeros.json` | Números de todos os jogadores. Refaça com `npm run numeros` depois de cada rodada e envie pra `main` |
 | `functions/api/` | Liga o site ao vigia |
-| `testes/` | Testes do aviso: `npm run teste` |
+| `testes/` | Testes do aviso e da escalação: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
 | [`DESIGN.md`](../DESIGN.md) | Identidade visual |
 | `mockups.html` | As 3 opções de visual do começo |
@@ -49,8 +49,9 @@ São 2 partes, as duas no plano grátis do Cloudflare:
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
-- Desarmes, interceptações, duelos, chances perdidas e gols + assistências vêm de um arquivo que o serviço refaz quando alguém abre a tela e ele tem mais de 3 horas. Na 1ª vez, leva menos de 1 minuto.
+- Desarmes, interceptações, duelos, chances perdidas e gols + assistências vêm de `app/numeros.json`, gerado no computador, porque a ESPN recusa esse pedido quando ele sai do Cloudflare. Só mudam quando o arquivo é refeito e enviado. A tela mostra a data deles.
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
+- Antes do jogo, a fonte pode mandar a posição genérica (defensor, meia, atacante). O app monta o campo pelo lugar de cada um na formação. Se faltar também o lugar, os lados podem trocar, mas defensor fica na defesa.
 - Escalação e fim de jogo avisam só do Chelsea.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
 - A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.

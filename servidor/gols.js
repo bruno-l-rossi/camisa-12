@@ -64,7 +64,7 @@ const MIN = 60e3, H3 = 180 * MIN, ANTES = 80 * MIN;
 export const esperaEscala = (jogos, agora) => jogos.find(j => j.s === 'pre' && doChe(j) && agora >= j.d - ANTES && agora < j.d);
 export function leEscala(resumo) {
   const r = (resumo.rosters || []).find(x => x.team?.id === CHE), t = (r?.roster || []).filter(p => p.starter); if (t.length !== 11) return null;
-  return { f: r.formation || '', t: (linhas(r.formation, t) || [t]).map(l => l.map(curto).join(', ')).join('; '), b: r.roster.filter(p => !p.starter).map(curto).join(', ') };
+  return { f: r.formation || '', t: linhas(r.formation, t).map(l => l.map(curto).join(', ')).join('; '), b: r.roster.filter(p => !p.starter).map(curto).join(', ') };
 }
 export function montaEscala(e, j, mudos = []) {
   if (mudos.map(String).includes(j.id)) return null;

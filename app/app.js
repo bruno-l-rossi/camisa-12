@@ -1,7 +1,7 @@
 import * as D from './dados.js';
 import * as A from './avisos.js';
 import { FOTOS } from './fotos.js';
-import { linhas, curto } from './campo.js';
+import { linhas, curto, entrou } from './campo.js';
 const { CHE } = D, $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -121,10 +121,10 @@ function vEscala(d, L, c) {
   const jog = (p, r, k) => { const x = m[p.athlete.id] || {};
     return `<button class="jo" data-ficha="${reg(p, r)}" aria-label="${h(p.athlete.displayName)}${desc(p) ? ', ' + desc(p) : ''}">${cara(p, k)}<span class="nm">${h(curto(p))}</span>
 <span class="mk e">${x.am ? I.am : ''}${x.vm ? I.vm : ''}</span><span class="mk d">${vezes(I.bola, x.gol)}${vezes(I.contra, x.contra)}${vezes(I.passe, x.passe)}</span>${x.sai ? `<span class="mk s"><span>${I.sai}${h(x.sai)}</span></span>` : ''}</button>`; };
-  const meio = (r, b) => { const t = r.roster.filter(p => p.starter), k = cor(r), f = linhas(r.formation, t) || [t.slice(0, 1), t.slice(1, 5), t.slice(5, 8), t.slice(8)];
+  const meio = (r, b) => { const t = r.roster.filter(p => p.starter), k = cor(r), f = linhas(r.formation, t);
     return `<div class="lado ${b ? 'b' : ''}">${f.map(q => `<div class="fila">${(b ? q : [...q].reverse()).map(p => jog(p, r, k)).join('')}</div>`).join('')}</div>`; };
   const nome = r => `<div class="tm">${esc(r.team.id, 22)}${h(D.nome(r.team))}<i>${h(r.formation || '')}</i></div>`;
-  const banco = r => { const s = r.roster.filter(p => !p.starter), e = s.filter(p => p.subbedIn || m[p.athlete.id]?.entra).sort((a, b) => parseInt(m[a.athlete.id]?.entra) - parseInt(m[b.athlete.id]?.entra)), o = s.filter(p => !e.includes(p));
+  const banco = r => { const s = r.roster.filter(p => !p.starter), e = s.filter(p => entrou(p) || m[p.athlete.id]?.entra).sort((a, b) => parseInt(m[a.athlete.id]?.entra) - parseInt(m[b.athlete.id]?.entra)), o = s.filter(p => !e.includes(p));
     const l = p => { const x = m[p.athlete.id] || {}, en = e.includes(p), t = en ? (x.por ? `No lugar de ${h(x.por)}` : 'Entrou') : fim ? 'Não entrou' : ''; return `<button class="bc ${en || !e.length ? '' : 'fora'}" data-ficha="${reg(p, r)}">${cara(p, cor(r))}<span>${h(p.athlete.displayName)}${t ? `<small>${t}</small>` : ''}</span><span class="f">${x.gol ? I.bola + (x.gol > 1 ? x.gol : '') : ''}${x.contra ? I.contra : ''}${x.passe ? I.passe + (x.passe > 1 ? x.passe : '') : ''}${x.am ? I.am : ''}${x.vm ? I.vm : ''}${x.entra ? I.entra + h(x.entra) : ''}</span></button>`; };
     return s.length ? `<h3>${esc(r.team.id, 22)}Banco do ${h(D.nome(r.team))}${e.length ? `<i>${e.length} de ${s.length} entraram</i>` : ''}</h3>${[...e, ...o].map(l).join('')}` : ''; };
   return `<div class="campo">${nome(rs[0])}<div class="gram"><i class="area a"></i><i class="area b"></i>${meio(rs[0], false)}${meio(rs[1], true)}</div>${nome(rs[1])}</div>
@@ -264,8 +264,6 @@ async function numeros() {
   const jog = modo === 'jog', ex = jog && EX[cat]; let L, em = 0;
   if (ex) {
     const r = await D.jogadores();
-    if (!r) { setTimeout(() => rota().a === 'numeros' && modo === 'jog' && EX[cat] && desenha(), 4000); return topo('Estatísticas') + `<div class="folha">${ms}${abas(CJ, cat, 'cat', false)}<p class="vazio" role="status">Juntando os números de todos os jogadores. Leva menos de 1 minuto e aparece sozinho.</p></div>`; }
-    if (r.falha) return topo('Estatísticas') + `<div class="folha">${ms}${abas(CJ, cat, 'cat', false)}<p class="vazio">A fonte não liberou estes números agora. Os outros rankings e o raio-x funcionam normalmente.</p></div>`;
     em = r.em; L = r.js.filter(x => ex[0](x) > 0 && x.min > 0).sort((a, b) => ex[0](b) - ex[0](a) || ex[3](b) - ex[3](a)).slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t), c: ex[1](x), t: x.t, v: ex[0](x), f: n1(ex[0](x)) }));
   } else
   if (jog) { const v = cat === 'cs' ? await D.goleiros() : await D.ranking(cat === 'goals' ? 'goalsLeaders' : cat === 'assists' ? 'assistsLeaders' : cat); L = v.slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t) + (x.x ? `, ${x.x} jogos` : ''), t: x.t, v: x.v, f: n1(x.v) })); }
