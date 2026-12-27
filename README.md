@@ -9,7 +9,7 @@ A Premier League no celular: placar ao vivo, escalação, estatísticas e aviso 
 **[Abra o Camisa 12 aqui](https://camisa-12.pages.dev)** no celular e siga o seu caso:
 
 - **Android, no Chrome:** toque nos 3 pontos, em **Instalar e criar atalho** e em **Instalar**.
-- **iPhone, no Safari:** toque em **Compartilhar** e em **Adicionar à Tela de Início**.
+- **iPhone, no Safari:** toque em **Compartilhar** e em **Adicionar à Tela de Início**. Deixe **Abrir como App da Web** ligado e toque em **Adicionar**.
 
 Depois abra pelo ícone e toque em **Ligar** no cartão Aviso de gol. Chega um aviso de teste em alguns segundos.
 
