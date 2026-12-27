@@ -23,7 +23,10 @@ test('2 gols na mesma volta viram 1 aviso', () => {
 test('sem autor ainda: espera 1 volta e depois avisa', () => {
   const js = [cov(0, 1)], a = compara(E0, js); assert.equal(a.novos.length, 0); const b = compara(a.estado, js); assert.equal(b.novos.length, 1); assert.equal(monta(b.novos, js).texto, ''); assert.equal(compara(b.estado, js).novos.length, 0);
 });
-test('gol anulado', () => { const js = [cov(0, 0)]; assert.equal(monta(compara({ 1: { gh: 0, ga: 1, s: 'in' } }, js).novos, js).titulo, 'Gol anulado, Chelsea. Coventry 0-0 Chelsea'); });
+test('gol anulado não avisa, e o gol seguinte avisa', () => {
+  const js = [cov(0, 0)], a = compara({ 1: { gh: 0, ga: 1, s: 'in' } }, js); assert.equal(a.novos.length, 0); assert.equal(monta(a.novos, js), null);
+  const d = [cov(0, 1, [G('a1', 'Palmer', "40'")])]; assert.equal(monta(compara(a.estado, d).novos, d).titulo, 'Gol: Chelsea. Coventry 0-1 Chelsea');
+});
 test('ritmo: 15 s ao vivo, na hora do jogo, ou 3 h', () => {
   const t = 1e12, p = d => ({ ...cov(0, 0), s: 'pre', d }); assert.equal(proxima([cov(0, 0)], t), t + 15e3); assert.equal(proxima([p(t + 36e5)], t), t + 36e5 - 6e4); assert.equal(proxima([], t), t + 108e5); assert.equal(proxima([p(t - 6e4)], t), t + 15e3);
 });
@@ -56,7 +59,7 @@ test('gol no último lance sem autor: o fim não se perde', () => {
 test('escalação: espera os 11, respeita silenciado e acorda 80 min antes', () => {
   const P = (n, s, p) => ({ starter: s, position: { abbreviation: p }, athlete: { shortName: `X. ${n}`, displayName: n } }), pos = ['G', 'LB', 'CD-L', 'CD-R', 'RB', 'DM', 'DM', 'AM-L', 'AM', 'AM-R', 'F'], r = [...pos.map((p, i) => P('T' + i, true, p)), P('Palmer', false, 'SUB')];
   assert.equal(leEscala({}), null); assert.equal(leEscala({ rosters: [{ team: { id: '363' }, roster: r.slice(3) }] }), null);
-  const e = leEscala({ rosters: [{ team: { id: '388' }, roster: [] }, { team: { id: '363' }, formation: '4-2-3-1', roster: r }] }), j = che('pre', { d: Date.UTC(2026, 11, 27, 14) }), m = montaEscala(e, j);
-  assert.equal(m.titulo, 'Saiu a escalação do Chelsea: 4-2-3-1'); assert.equal(m.texto, 'T0; T1, T2, T3, T4; T5, T6; T7, T8, T9; T10\nBanco: Palmer\nCoventry x Chelsea, 11:00'); assert.equal(montaEscala(e, j, ['9']), null);
+  const e = leEscala({ rosters: [{ team: { id: '388' }, roster: [] }, { team: { id: '363' }, formation: '4-2-3-1', roster: r }] }), j = che('pre', { d: Date.UTC(2026, 11, 27, 14), h: { id: '388', n: 'Coventry', sg: 'COV' }, a: { id: '363', n: 'Chelsea', sg: 'CHE' } }), m = montaEscala(e, j);
+  assert.equal(m.titulo, 'COV x CHE: escalação (4-2-3-1)'); assert.equal(m.texto, 'T0\nT1, T2, T3, T4\nT5, T6\nT7, T8, T9\nT10\nBanco: Palmer'); assert.equal(montaEscala(e, j, ['9']), null);
   const M = 6e4; assert.equal(proxima([j], j.d - 100 * M), j.d - 80 * M); assert.equal(proxima([j], j.d - 70 * M), j.d - 69 * M); assert.equal(proxima([j], j.d - 70 * M, {}, '9'), j.d - M);
 });

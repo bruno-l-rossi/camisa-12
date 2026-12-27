@@ -17,7 +17,7 @@ test('2º atacante fica atrás do centroavante', () => {
   const t = ['G', 'RB', 'LB', 'CM-R', 'CD-R', 'CD-L', 'RM', 'CM-L', 'F', 'RCF', 'LM'].map((p, i) => ({ formationPlace: String(i + 1), position: { abbreviation: p }, athlete: { displayName: p } })); assert.deepEqual(nomes(linhas('4-4-1-1', t)), ['G', 'LB CD-L CD-R RB', 'LM CM-L CM-R RM', 'RCF', 'F']);
 });
 test('banco antes do jogo: { didSub: false } não é "entrou"', () => { for (const [v, e] of [[{ didSub: false }, false], [{ didSub: true }, true], [false, false], [true, true], [undefined, false]]) assert.equal(entrou({ subbedIn: v }), e); });
-test('aviso de escalação sai na ordem certa mesmo com posição genérica', () => assert.equal(leEscala({ rosters: [{ team: { id: '363' }, formation: '4-2-3-1', roster: time('gen') }] }).t, 'Martínez; Chavarría, Lacroix, Acheampong, Gusto; Caicedo, Henderson; Neto, Rogers, Palmer; Pedro'));
+test('aviso de escalação sai na ordem certa mesmo com posição genérica', () => assert.equal(leEscala({ rosters: [{ team: { id: '363' }, formation: '4-2-3-1', roster: time('gen') }] }).t, 'Martínez\nChavarría, Lacroix, Acheampong, Gusto\nCaicedo, Henderson\nNeto, Rogers, Palmer\nPedro'));
 test('escalação oficial: linha e lado vêm dela, e só com os mesmos 11', () => {
   const tit = Array.from({ length: 11 }, (_, i) => ({ jersey: String(i + 1) })), of = { players: tit.map(p => ({ id: 'x' + p.jersey, shirtNum: p.jersey })), formation: { lineup: [['x1'], ['x2', 'x5', 'x6', 'x3'], ['x8', 'x4'], ['x7', 'x10', 'x11'], ['x9']] } };
   assert.deepEqual(oficiais(of, tit).map(l => l.map(p => p.jersey).join(' ')), ['1', '3 6 5 2', '4 8', '11 10 7', '9']);
