@@ -67,7 +67,7 @@ export function leEscala(resumo) {
 }
 export function montaEscala(e, j, mudos = []) {
   if (mudos.map(String).includes(j.id)) return null;
-  return { titulo: `${j.h.sg} x ${j.a.sg}: escalação${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: 'escala', ids: [j.id], url: `/#/jogo/${j.id}/escala` };
+  return { titulo: `${j.h.sg} x ${j.a.sg}${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: 'escala', ids: [j.id], url: `/#/jogo/${j.id}/escala` };
 }
 
 // Quando olhar de novo: 15 s com bola rolando ou autor pendente, 1 min com jogo suspenso ou à espera da escalação, na hora do próximo jogo, ou em 3 h.

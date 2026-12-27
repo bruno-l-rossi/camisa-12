@@ -60,6 +60,6 @@ test('escalação: espera os 11, respeita silenciado e acorda 80 min antes', () 
   const P = (n, s, p) => ({ starter: s, position: { abbreviation: p }, athlete: { shortName: `X. ${n}`, displayName: n } }), pos = ['G', 'LB', 'CD-L', 'CD-R', 'RB', 'DM', 'DM', 'AM-L', 'AM', 'AM-R', 'F'], r = [...pos.map((p, i) => P('T' + i, true, p)), P('Palmer', false, 'SUB')];
   assert.equal(leEscala({}), null); assert.equal(leEscala({ rosters: [{ team: { id: '363' }, roster: r.slice(3) }] }), null);
   const e = leEscala({ rosters: [{ team: { id: '388' }, roster: [] }, { team: { id: '363' }, formation: '4-2-3-1', roster: r }] }), j = che('pre', { d: Date.UTC(2026, 11, 27, 14), h: { id: '388', n: 'Coventry', sg: 'COV' }, a: { id: '363', n: 'Chelsea', sg: 'CHE' } }), m = montaEscala(e, j);
-  assert.equal(m.titulo, 'COV x CHE: escalação (4-2-3-1)'); assert.equal(m.texto, 'T0\nT1, T2, T3, T4\nT5, T6\nT7, T8, T9\nT10\nBanco: Palmer'); assert.equal(montaEscala(e, j, ['9']), null);
+  assert.equal(m.titulo, 'COV x CHE (4-2-3-1)'); assert.equal(m.texto, 'T0\nT1, T2, T3, T4\nT5, T6\nT7, T8, T9\nT10\nBanco: Palmer'); assert.equal(montaEscala(e, j, ['9']), null);
   const M = 6e4; assert.equal(proxima([j], j.d - 100 * M), j.d - 80 * M); assert.equal(proxima([j], j.d - 70 * M), j.d - 69 * M); assert.equal(proxima([j], j.d - 70 * M, {}, '9'), j.d - M);
 });
