@@ -288,14 +288,14 @@ async function numeros() {
   if (modo === 'raio') return topo('Estatísticas') + `<div class="folha">${ms}${await raio()}</div>`;
   const jog = modo === 'jog', ex = jog && EX[cat]; let L, em = 0;
   if (ex) {
-    const r = await D.jogadores();
-    em = r.em; L = r.js.filter(x => ex[0](x) > 0 && x.min > 0).sort((a, b) => ex[0](b) - ex[0](a) || ex[3](b) - ex[3](a)).slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t), c: ex[1](x), t: x.t, v: ex[0](x), f: n1(ex[0](x)) }));
+    const r = await D.jogadores(cat);
+    em = r.em; L = r.js.filter(x => ex[0](x) > 0 && x.min > 0 && x.t).sort((a, b) => ex[0](b) - ex[0](a) || ex[3](b) - ex[3](a)).slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t), c: ex[1](x), t: x.t, v: ex[0](x), f: n1(ex[0](x)) }));
   } else
   if (jog) { const v = cat === 'cs' ? await D.goleiros() : await D.ranking(cat === 'goals' ? 'goalsLeaders' : cat === 'assists' ? 'assistsLeaders' : cat); L = v.slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t) + (x.x ? `, ${x.x} jogos` : ''), t: x.t, v: x.v, f: n1(x.v) })); }
   else { const [, , f, asc, fm = n1] = CT.find(c => c[0] === catT), v = (await D.numerosTimes()).map(x => ({ t: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)).sort((a, b) => asc ? a.v - b.v : b.v - a.v); L = v.map(x => ({ a: D.nomeId(x.t), b: '', t: x.t, v: x.v, f: fm(x.v) })); }
   const pos = L.map(x => L.findIndex(y => y.f === x.f) + 1);
   return topo('Estatísticas') + `<div class="folha">${ms}${abas(jog ? CJ : CT.map(c => [c[0], c[1]]), jog ? cat : catT, 'cat', false)}${L.length ? L.map((x, i) => `<div class="rk ${i ? '' : 'p1'} ${x.t === CHE ? 'che' : ''}"><i>${pos[i]}</i>${esc(x.t, i ? 26 : 48)}<span><b>${h(x.a)}</b>${x.b ? `<small>${h(x.b)}${x.c ? `, ${x.c}` : ''}</small>` : ''}</span><span class="n">${x.f}</span></div>`).join('') : '<p class="vazio">Sem números nesta categoria ainda.</p>'}
-<p class="nota">${ex ? `${ex[2]} Números de ${dia(em)}, ${hora(em)}.` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : 'Os 20 primeiros da Premier League.') : 'Os 20 times da Premier League.'}</p></div>`;
+<p class="nota">${ex ? `${ex[2]} ${em ? `Números de ${dia(em)}, ${hora(em)}.` : 'Fonte: Premier League.'}` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : 'Os 20 primeiros da Premier League.') : 'Os 20 times da Premier League.'}</p></div>`;
 }
 
 /* ---------- navegação e atualização ---------- */

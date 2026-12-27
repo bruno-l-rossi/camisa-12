@@ -17,7 +17,8 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
-| `app/numeros.json` | Números de todos os jogadores. Refaça com `npm run numeros` depois de cada rodada e envie pra `main` |
+| `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
+| `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz esse arquivo às 9h e às 23h |
 | `functions/api/` | Liga o site ao vigia |
 | `testes/` | Testes do aviso e da escalação: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
@@ -50,7 +51,8 @@ São 2 partes, as duas no plano grátis do Cloudflare:
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
-- Desarmes, interceptações, duelos, chances perdidas e gols + assistências vêm de `app/numeros.json`, gerado no computador, porque a ESPN recusa esse pedido quando ele sai do Cloudflare. Só mudam quando o arquivo é refeito e enviado. A tela mostra a data deles.
+- A maioria dos rankings de jogadores vem direto da Premier League. Finalizações, passes certos e clean sheets vêm da ESPN, que demora mais pra somar um jogo.
+- Chances perdidas só existe na ficha de cada jogador na ESPN, cerca de 450 pedidos. Por isso vem de um arquivo refeito 2 vezes por dia no GitHub. A tela mostra a data.
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
 - Na Premier League, a linha e o lado de cada titular vêm da escalação oficial da liga. Se ela não responder em 3 segundos, e nas copas, vale o lugar na formação que a ESPN manda: em 168 jogos, os dois bateram em 323 de 336 times.
 - O aviso de escalação usa só a ESPN.

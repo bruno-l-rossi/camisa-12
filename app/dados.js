@@ -163,7 +163,14 @@ async function nomeJog(i) { if (!nomesJ[i]) { nomesJ[i] = (await pega(`${CORE}/s
 async function lote(xs, f, n = 6) { const out = Array(xs.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < xs.length) { const k = i++; try { out[k] = await f(xs[k]); } catch { out[k] = null; } } })); return out; }
 const lideres = () => pega(`${CORE}/seasons/${ano}/types/1/leaders?limit=50`, 600);
 
+// Mesma conta nas 2 fontes: usa a Premier League, que soma o jogo antes. Finalizações e passes certos contam diferente lá, então ficam na ESPN.
+const OFI = { goalsLeaders: ['goals', 'goals'], assistsLeaders: ['goal_assists', 'goalAssists'], shotsOnTarget: ['shots_on_target_inc_goals', 'shotsOnTargetIncGoals'], saves: ['saves_made', 'savesMade'], foulsSuffered: ['total_fouls_won', 'totalFoulsWon'], foulsCommitted: ['total_fouls_conceded', 'totalFoulsConceded'], yellowCards: ['yellow_cards', 'yellowCards'], redCards: ['total_red_cards', 'totalRedCards'] };
+const lista = (o, n) => pega(`${PL}/v3/competitions/8/seasons/${TEMPORADA}/players/stats/leaderboard?_sort=${o}:desc&_limit=${n}`, 60).then(x => x.data);
 export async function ranking(cat) {
+  if (OFI[cat]) try {
+    const [o, k] = OFI[cat], v = (await lista(o, 40)).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], v: s[k] || 0, x: ['goals', 'goal_assists'].includes(o) ? s.appearances || 0 : 0 })).filter(x => x.t && x.v > 0);
+    if (v.length >= 5) return v.slice(0, 20);
+  } catch (e) { console.warn('ranking oficial', e.message); }
   const ls = (await lideres()).categories.find(c => c.name === cat)?.leaders.filter(x => x.value > 0).slice(0, 20) || [];
   const r = await lote(ls, async x => ({ n: await nomeJog(id(x.athlete, 'athletes')), t: id(x.team, 'teams'), v: x.value, x: +(x.displayValue.match(/Matches: (\d+)/)?.[1] || 0) }));
   if (ls.length && !r.some(Boolean)) throw new Error('sem dados');
@@ -182,5 +189,13 @@ export async function numerosTimes() {
   if (!r.some(Boolean)) throw new Error('sem dados');
   return r.filter(Boolean);
 }
-// Números de todos os jogadores, num arquivo do próprio site (npm run numeros).
-export const jogadores = () => pega('/numeros.json', 600);
+// Rankings de jogadores. Vêm prontos da Premier League; chances perdidas só existe no arquivo do site, que também serve de reserva.
+const ORD = { ga: ['goals', 'goal_assists'], de: ['tackles_won'], it: ['interceptions'], dg: ['duels_won'] }, DO = Object.fromEntries(Object.entries(PLT).map(([e, p]) => [p, e]));
+export async function jogadores(cat) {
+  if (ORD[cat]) try {
+    const v = (await Promise.all(ORD[cat].map(o => lista(o, ORD[cat].length > 1 ? 100 : 40)))).flat();
+    const js = Object.values(Object.fromEntries(v.map(x => [x.playerMetadata.id, x]))).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], p: p.position?.[0], min: s.timePlayed || 0, j: s.appearances || 0, g: s.goals || 0, a: s.goalAssists || 0, de: s.tacklesWon || 0, dt: s.totalTackles || 0, it: s.interceptions || 0, dg: s.duelsWon || 0, du: s.duels || 0 }));
+    if (js.filter(x => x.t && x.min).length >= 20) return { js };
+  } catch (e) { console.warn('ranking oficial', e.message); }
+  return pega('/numeros.json', 600);
+}

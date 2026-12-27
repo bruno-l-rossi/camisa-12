@@ -1,0 +1,27 @@
+# Refaz app/numeros.json na nuvem do GitHub, todo dia às 9h e às 23h de Brasília. O Cloudflare publica sozinho quando o arquivo muda.
+name: Números dos jogadores
+on:
+  schedule:
+    - cron: '0 2,12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: numeros
+jobs:
+  refaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/numeros.mjs
+      - name: Envia se mudou
+        run: |
+          if git diff --quiet -- app/numeros.json; then echo "Nada mudou."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Números dos jogadores atualizados" -- app/numeros.json
+          git pull --rebase origin main
+          git push

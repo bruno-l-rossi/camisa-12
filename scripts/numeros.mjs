@@ -1,6 +1,6 @@
-// Refaz app/numeros.json: gols + assistências, chances perdidas, desarmes, interceptações e duelos de todos os jogadores.
-// Rode depois de cada rodada: npm run numeros. Os números só mudam no app quando o arquivo novo sobe pro GitHub.
-import { writeFileSync } from 'node:fs';
+// Refaz app/numeros.json, com os números de todos os jogadores na ESPN. O app usa pra chances perdidas e de reserva nos outros rankings.
+// Roda sozinho no GitHub todo dia (.github/workflows/numeros.yml). À mão: npm run numeros.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { NOMES } from '../app/nomes.js';
 import { TEMPORADA } from '../app/rodadas.js';
 const LOTE = 20, base = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1/seasons/${TEMPORADA}`;
@@ -23,5 +23,8 @@ const v = Object.values(xs), js = [], falhas = [];
 for (let i = 0; i < v.length; i += LOTE) js.push(...(await Promise.all(v.slice(i, i + LOTE).map(x => ficha(x).catch(e => { falhas.push(`${x.n || x.i}: ${e.message}`); return null; })))).filter(Boolean));
 // Arquivo pela metade mostraria ranking errado: melhor manter o anterior.
 if (js.length < 200 || falhas.length > 5) { console.error(`Nada foi gravado. Vieram ${js.length} jogadores e ${falhas.length} falharam.`, falhas.slice(0, 5)); process.exit(1); }
-writeFileSync(new URL('../app/numeros.json', import.meta.url), JSON.stringify({ em: Date.now(), js }) + '\n');
+js.sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+const arq = new URL('../app/numeros.json', import.meta.url); let antes; try { antes = JSON.stringify(JSON.parse(readFileSync(arq, 'utf8')).js); } catch { /* 1ª vez */ }
+if (antes === JSON.stringify(js)) { console.log('Nada mudou na fonte.'); process.exit(0); } // sem data nova com número velho
+writeFileSync(arq, JSON.stringify({ em: Date.now(), js }) + '\n');
 console.log(`${js.length} jogadores gravados, ${falhas.length} falhas.`, falhas.join('; '));
