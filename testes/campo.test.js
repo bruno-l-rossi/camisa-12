@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { linhas, entrou } from '../app/campo.js';
+import { linhas, oficiais, entrou } from '../app/campo.js';
 import { leEscala } from '../servidor/gols.js';
 // Chelsea em Coventry x Chelsea, 27/12/2026, na ordem em que a fonte manda.
 const CHE = [['Martínez', 1, 'G'], ['Lacroix', 6, 'CD-L'], ['Acheampong', 5, 'CD-R'], ['Chavarría', 3, 'LB'], ['Gusto', 2, 'RB'], ['Rogers', 10, 'AM'], ['Caicedo', 4, 'LM'], ['Henderson', 8, 'RM'], ['J. Pedro', 9, 'F'], ['Neto', 11, 'AM-L'], ['Palmer', 7, 'AM-R']];
@@ -18,3 +18,8 @@ test('2º atacante fica atrás do centroavante', () => {
 });
 test('banco antes do jogo: { didSub: false } não é "entrou"', () => { for (const [v, e] of [[{ didSub: false }, false], [{ didSub: true }, true], [false, false], [true, true], [undefined, false]]) assert.equal(entrou({ subbedIn: v }), e); });
 test('aviso de escalação sai na ordem certa mesmo com posição genérica', () => assert.equal(leEscala({ rosters: [{ team: { id: '363' }, formation: '4-2-3-1', roster: time('gen') }] }).t, 'Martínez; Chavarría, Lacroix, Acheampong, Gusto; Caicedo, Henderson; Neto, Rogers, Palmer; Pedro'));
+test('escalação oficial: linha e lado vêm dela, e só com os mesmos 11', () => {
+  const tit = Array.from({ length: 11 }, (_, i) => ({ jersey: String(i + 1) })), of = { players: tit.map(p => ({ id: 'x' + p.jersey, shirtNum: p.jersey })), formation: { lineup: [['x1'], ['x2', 'x5', 'x6', 'x3'], ['x8', 'x4'], ['x7', 'x10', 'x11'], ['x9']] } };
+  assert.deepEqual(oficiais(of, tit).map(l => l.map(p => p.jersey).join(' ')), ['1', '3 6 5 2', '4 8', '11 10 7', '9']);
+  assert.equal(oficiais(of, [...tit.slice(1), { jersey: '99' }]), null); assert.equal(oficiais(null, tit), null); assert.equal(oficiais({ players: [] }, tit), null);
+});

@@ -23,6 +23,13 @@ export function linhas(f, tit) {
   // Sem formação: separa em goleiro, defesa, meio e ataque.
   return [[0, 0], [1, 1], [2, 4], [5, 6]].map(([a, b]) => abre(o.filter(p => altura(p) >= a && altura(p) <= b))).filter(q => q.length);
 }
+// Linhas da escalação oficial da Premier League, dadas pelo número da camisa. Ela lista da direita pra esquerda, por isso inverte.
+// Só vale se os 11 forem os mesmos da ESPN.
+export function oficiais(t, tit) {
+  const n = Object.fromEntries((t?.players || []).map(p => [p.id, String(p.shirtNum)])), por = Object.fromEntries(tit.map(p => [String(p.jersey), p]));
+  const l = (t?.formation?.lineup || []).map(q => q.map(i => por[n[i]]).reverse()), v = l.flat();
+  return tit.length === 11 && v.length === 11 && v.every(Boolean) && new Set(v).size === 11 ? l : null;
+}
 export const curto = p => { const n = p.athlete.shortName || p.athlete.displayName; return n.replace(/^\S\.\s+/, ''); };
 // Antes do jogo a fonte manda { didSub: false } no lugar de false.
 export const entrou = p => p.subbedIn === true || p.subbedIn?.didSub === true;

@@ -1,7 +1,7 @@
 import * as D from './dados.js';
 import * as A from './avisos.js';
 import { FOTOS } from './fotos.js';
-import { linhas, curto, entrou } from './campo.js';
+import { linhas, oficiais, curto, entrou } from './campo.js';
 const { CHE } = D, $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -112,18 +112,20 @@ function cara(p, k, grande = false) {
 }
 document.addEventListener('load', e => { const i = e.target.dataset?.foto; if (i) { comFoto.add(i); e.target.closest('.cam')?.classList.add('ft'); } }, true);
 document.addEventListener('error', e => { const i = e.target.dataset?.foto; if (!i) return; semFoto.add(i); comFoto.delete(i); e.target.closest('.cam')?.classList.remove('ft'); e.target.parentElement.remove(); }, true);
-function vEscala(d, L, c) {
+async function vEscala(d, L, c) {
   const rs = c.map(t => d.rosters?.find(r => r.team.id === t.id)).filter(r => r?.roster?.some(p => p.starter));
   if (rs.length < 2) return '<p class="vazio">A escalação sai cerca de 1 hora antes do jogo.</p>';
+  const of = d.header.league?.slug === 'eng.1' || /premier league/i.test(d.header.league?.name || '') ? await D.escalaOficial(c[0].id, c[1].id, d.header.competitions[0].date) : null;
+  const ti = r => r.roster.filter(p => p.starter), la = r => oficiais(of?.[r.team.id], ti(r)), forma11 = r => la(r) ? of[r.team.id].formation.formation || r.formation : r.formation;
   const m = marcas(L), fim = d.header.competitions[0].status.type.state === 'post'; fichas = {};
   const desc = p => { const x = m[p.athlete.id] || {}; return [x.gol && `${x.gol} gol${x.gol > 1 ? 's' : ''}`, x.contra && 'gol contra', x.passe && `${x.passe} assistência${x.passe > 1 ? 's' : ''}`, x.am && 'amarelo', x.vm && 'expulso', x.sai && `saiu aos ${x.sai}`].filter(Boolean).join(', '); };
   const reg = (p, r) => { fichas[p.athlete.id] = { p, k: cor(r), t: D.nome(r.team), x: m[p.athlete.id] || {} }; return p.athlete.id; };
   const jog = (p, r, k) => { const x = m[p.athlete.id] || {};
     return `<button class="jo" data-ficha="${reg(p, r)}" aria-label="${h(p.athlete.displayName)}${desc(p) ? ', ' + desc(p) : ''}">${cara(p, k)}<span class="nm">${h(curto(p))}</span>
 <span class="mk e">${x.am ? I.am : ''}${x.vm ? I.vm : ''}</span><span class="mk d">${vezes(I.bola, x.gol)}${vezes(I.contra, x.contra)}${vezes(I.passe, x.passe)}</span>${x.sai ? `<span class="mk s"><span>${I.sai}${h(x.sai)}</span></span>` : ''}</button>`; };
-  const meio = (r, b) => { const t = r.roster.filter(p => p.starter), k = cor(r), f = linhas(r.formation, t);
+  const meio = (r, b) => { const k = cor(r), f = la(r) || linhas(r.formation, ti(r));
     return `<div class="lado ${b ? 'b' : ''}">${f.map(q => `<div class="fila">${(b ? q : [...q].reverse()).map(p => jog(p, r, k)).join('')}</div>`).join('')}</div>`; };
-  const nome = r => `<div class="tm">${esc(r.team.id, 22)}${h(D.nome(r.team))}<i>${h(r.formation || '')}</i></div>`;
+  const nome = r => `<div class="tm">${esc(r.team.id, 22)}${h(D.nome(r.team))}<i>${h(forma11(r) || '')}</i></div>`;
   const banco = r => { const s = r.roster.filter(p => !p.starter), e = s.filter(p => entrou(p) || m[p.athlete.id]?.entra).sort((a, b) => parseInt(m[a.athlete.id]?.entra) - parseInt(m[b.athlete.id]?.entra)), o = s.filter(p => !e.includes(p));
     const l = p => { const x = m[p.athlete.id] || {}, en = e.includes(p), t = en ? (x.por ? `No lugar de ${h(x.por)}` : 'Entrou') : fim ? 'Não entrou' : ''; return `<button class="bc ${en || !e.length ? '' : 'fora'}" data-ficha="${reg(p, r)}">${cara(p, cor(r))}<span>${h(p.athlete.displayName)}${t ? `<small>${t}</small>` : ''}</span><span class="f">${x.gol ? I.bola + (x.gol > 1 ? x.gol : '') : ''}${x.contra ? I.contra : ''}${x.passe ? I.passe + (x.passe > 1 ? x.passe : '') : ''}${x.am ? I.am : ''}${x.vm ? I.vm : ''}${x.entra ? I.entra + h(x.entra) : ''}</span></button>`; };
     return s.length ? `<h3>${esc(r.team.id, 22)}Banco do ${h(D.nome(r.team))}${e.length ? `<i>${e.length} de ${s.length} entraram</i>` : ''}</h3>${[...e, ...o].map(l).join('')}` : ''; };
@@ -190,7 +192,7 @@ async function jogo(id, v) {
   return `<header class="topo">${v ? volta() : ''}<p>${s.state === 'in' ? `<span class="vivo">${h(min(k.status.displayClock, s.name))}</span>` : par ? D.rotulo(s.name) : `${pr ? '' : 'Encerrado, '}${pr ? quando(k.date) : quando(k.date).toLowerCase()}${pr && k.timeValid === false ? ', horário a definir' : ''}`}</p>
 <h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="${pr ? 'h' : ''}">${pr ? (sh ? 'x' : hora(k.date)) : `${h(c[0].g)}-${h(c[1].g)}`}</b><span>${esc(c[1].id, 62)}</span></div>
 ${pen ? `<p style="margin-top:10px">Pênaltis: ${h(pen)}</p>` : ''}${gols(0) || gols(1) ? `<div class="quem"><div>${gols(0)}</div><div>${gols(1)}</div></div>` : ''}</header>
-<div class="folha">${sj || (s.state === 'post' && Date.now() - Date.parse(k.date) > 1728e5) ? '' : silencio(id, m)}${abas(op, at, 'aba')}${{ lances: () => vLances(L, c), escala: () => vEscala(d, L, c), nums: () => vNumeros(d, c), previa: () => vPrevia(d, c) }[at]()}
+<div class="folha">${sj || (s.state === 'post' && Date.now() - Date.parse(k.date) > 1728e5) ? '' : silencio(id, m)}${abas(op, at, 'aba')}${await { lances: () => vLances(L, c), escala: () => vEscala(d, L, c), nums: () => vNumeros(d, c), previa: () => vPrevia(d, c) }[at]()}
 <p class="nota">${[lg, est, d.gameInfo?.attendance > 0 && `${d.gameInfo.attendance.toLocaleString('pt-BR')} pessoas`, d.gameInfo?.officials?.[0] && `árbitro ${d.gameInfo.officials[0].displayName}`].filter(Boolean).map(h).join(' · ')}</p></div>`;
 }
 
@@ -202,17 +204,20 @@ let gSel = null, gV = [], gT = null, gMeu = false;
 try { const x = JSON.parse(localStorage.getItem(CG)); if (Array.isArray(x)) { gT = COR.map((_, i) => D.TIMES().includes(x[i]) ? x[i] : null); gMeu = true; } } catch { /* sem escolha salva */ }
 const topo4 = () => { const q = tab.slice(0, 4).map(t => t.id).filter(i => i !== CHE); return COR.map((_, i) => q[i] || null); };
 function mudaG(v) { gT = v || topo4(); gMeu = !!v; try { if (v) localStorage.setItem(CG, JSON.stringify(v)); else localStorage.removeItem(CG); } catch { /* sem espaço: vale só agora */ } }
-const gx = (i, n) => 30 + i * (n > 1 ? 268 / (n - 1) : 0), gy = p => 14 + (p - 1) * 15;
+const gx = (i, n) => 30 + i * (n > 1 ? 268 / (n - 1) : 0), gy = p => 14 + (p - gL) * 285 / (gH - gL);
+let gL = 1, gH = 20; // melhor e pior posição entre os times do gráfico
 function grafico() {
   gV = D.posicoes(); const n = gV.length; if (n < 2) return '<p class="vazio">O gráfico aparece depois da 2ª rodada.</p>';
   gT ||= topo4();
   const i = gSel === null ? n - 1 : Math.min(gSel, n - 1), s = gV[i], passo = Math.ceil(n / 7), ts = [...gT.map((id, k) => ({ id, c: COR[k] })).filter(t => t.id && s.t[t.id]), { id: CHE, c: AZ }];
   const mim = gV.map(g => g.t[CHE].pos), livre = gT.includes(null), ordem = [...ts].sort((a, b) => s.t[a.id].pos - s.t[b.id].pos);
+  const ps = gV.flatMap(g => ts.map(t => g.t[t.id].pos)); gL = Math.min(...ps); gH = Math.max(...ps); if (gL === gH) { gL = Math.max(1, gL - 1); gH++; }
+  const pg = Math.max(1, Math.round((gH - gL) / 4)), marca = []; for (let p = gL; p <= gH - pg * .7; p += pg) marca.push(p); marca.push(gH);
   return `<h2>Posição rodada a rodada</h2><p class="info" aria-live="polite"><b>${s.r}ª rodada: Chelsea em ${ord(s.t[CHE].pos)}</b>${s.meia ? '. Rodada em andamento' : ''}</p>
-<svg class="graf" viewBox="0 0 335 328" role="img" aria-label="Posição por rodada. Agora: ${ordem.map(t => `${h(D.nomeId(t.id))} ${ord(gV[n - 1].t[t.id].pos)}`).join(', ')}.">${[1, 5, 10, 15, 20].map(p => `<path class="gr" d="M30 ${gy(p)}H298"/><text x="22" y="${gy(p) + 4}" text-anchor="end">${ord(p)}</text>`).join('')}
+<svg class="graf" viewBox="0 0 335 328" role="img" aria-label="Posição por rodada. Agora: ${ordem.map(t => `${h(D.nomeId(t.id))} ${ord(gV[n - 1].t[t.id].pos)}`).join(', ')}.">${marca.map(p => `<path class="gr" d="M30 ${gy(p)}H298"/><text x="22" y="${gy(p) + 4}" text-anchor="end">${ord(p)}</text>`).join('')}
 <path class="cur" d="M${gx(i, n)} 8V305"/>${ts.map(t => `<path class="li ${t.id === CHE ? 'eu' : ''}" stroke="${t.c}" d="M${gV.map((g, k) => `${gx(k, n).toFixed(1)} ${gy(g.t[t.id].pos)}`).join('L')}"/>`).join('')}${ts.map(t => `<circle class="pa" fill="${t.c}" cx="${gx(i, n)}" cy="${gy(s.t[t.id].pos)}" r="${t.id === CHE ? 6 : 5}"/><image href="https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${t.id}.png&amp;h=48&amp;w=48" x="309" y="${gy(gV[n - 1].t[t.id].pos) - 8}" width="16" height="16"/>`).join('')}
 ${gV.map((g, k) => k % passo === 0 || k === n - 1 && k % passo > passo / 2 ? `<text x="${gx(k, n)}" y="322" text-anchor="middle">${g.r}</text>` : '').join('')}</svg>
-<p class="nota">Embaixo, o número da rodada. Toque no gráfico pra ver cada uma.</p>
+<p class="nota">Vai da melhor à pior posição dos times escolhidos, do ${ord(gL)} ao ${ord(gH)}. Embaixo, o número da rodada. Toque no gráfico pra ver cada uma.</p>
 <div class="gl">${ordem.map(t => `<div class="${t.id === CHE ? 'che' : ''}"><b>${ord(s.t[t.id].pos)}</b><i style="background:${t.c}"></i>${esc(t.id, 22)}<span>${h(D.nomeId(t.id))}</span><small>${s.t[t.id].pt} pts</small>${t.id === CHE ? '' : `<button data-tira="${t.id}" aria-label="Tirar ${h(D.nomeId(t.id))} do gráfico">${I.x}</button>`}</div>`).join('')}</div>
 <div class="gb">${livre ? '<button data-addt="1">Adicionar time</button>' : '<p>São até 5 times além do Chelsea. Tire um pra trocar.</p>'}${gMeu ? '<button data-top4="1">Voltar aos 4 primeiros</button>' : ''}</div>
 <p class="nota">Chelsea na temporada: melhor posição ${ord(Math.min(...mim))}, pior ${ord(Math.max(...mim))}.</p>

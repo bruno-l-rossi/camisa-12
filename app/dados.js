@@ -103,6 +103,16 @@ export async function doChelsea() {
 }
 // Jogo de copa silenciado: a fase seguinte na agenda entregaria quem passou.
 export const semPista = xs => { const ms = xs.filter(j => mudo(j.id) && !semJogo(j.st) && !jogos.has(j.id) && Date.parse(j.d) < Date.now()); return xs.filter(j => !ms.some(m => m.lg === j.lg && j.d > m.d)); };
+// Escalação oficial, com a linha e o lado de cada titular. Sem resposta em 3 s, ou fora da Premier League, devolve null e vale a da ESPN.
+const PL = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api', PLT = { 359:3,382:43,331:36,364:14,362:7,357:2,337:94,306:88,361:4,363:8,367:6,349:91,393:17,368:11,366:56,388:9,370:54,373:40,384:31,360:1 };
+export async function escalaOficial(h, a, data) {
+  const r = RODADAS[`${h}-${a}`]; if (!r || Math.abs(Date.parse(data) - Date.UTC(TEMPORADA + 1, 0, 1)) > 200 * 864e5) return null;
+  const busca = async () => {
+    const m = (await pega(`${PL}/v1/competitions/8/seasons/${TEMPORADA}/matchweeks/${r}/matches?_limit=20`, 3600)).data.find(x => +x.homeTeam.id === PLT[h] && +x.awayTeam.id === PLT[a]);
+    if (!m) return null; const e = await pega(`${PL}/v3/matches/${m.matchId}/lineups`, 60); return { [h]: e.home_team, [a]: e.away_team };
+  };
+  return Promise.race([busca().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
+}
 export const resumo = (id, seg = 12) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
 
 export async function classificacao() {

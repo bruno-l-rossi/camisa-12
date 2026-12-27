@@ -23,7 +23,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Lances: do mais recente pro mais antigo.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.
-- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5 (testadas pra daltonismo). A cor é da vaga: tirar um time não muda os outros.
+- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5 (testadas pra daltonismo). A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
 - Mapa de chutes: forma diz o resultado (círculo cheio, vazado, com cruz, quadrado), nunca só a cor. Todo gráfico tem versão em lista.
 - Vermelho no mapa marca só o chute selecionado.
 - Todo botão reage ao toque. Carregando mostra linhas cinza do tamanho real, pra tela não pular.

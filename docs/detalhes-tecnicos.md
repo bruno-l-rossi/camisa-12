@@ -51,7 +51,9 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 ## Limites
 - Desarmes, interceptações, duelos, chances perdidas e gols + assistências vêm de `app/numeros.json`, gerado no computador, porque a ESPN recusa esse pedido quando ele sai do Cloudflare. Só mudam quando o arquivo é refeito e enviado. A tela mostra a data deles.
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
-- Antes do jogo, a fonte pode mandar a posição genérica (defensor, meia, atacante). O app monta o campo pelo lugar de cada um na formação. Se faltar também o lugar, os lados podem trocar, mas defensor fica na defesa.
+- Na Premier League, a linha e o lado de cada titular vêm da escalação oficial da liga. Se ela não responder em 3 segundos, e nas copas, vale o lugar na formação que a ESPN manda: em 168 jogos, os dois bateram em 323 de 336 times.
+- O aviso de escalação usa só a ESPN.
+- A fonte da Premier League também não é oferecida oficialmente a apps de fora.
 - Escalação e fim de jogo avisam só do Chelsea.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
 - A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.
