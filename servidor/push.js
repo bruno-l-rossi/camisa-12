@@ -35,7 +35,8 @@ export function valida(s) {
 }
 // O texto cabe em ~3 mil bytes. Corta pelo fim, linha a linha, se um dia passar disso.
 export function cabe(a) { const t = a.texto.split('\n'); while (t.length > 1 && te.encode(JSON.stringify({ ...a, texto: t.join('\n') })).length > 3000) t.pop(); return JSON.stringify({ ...a, texto: t.join('\n') }); }
+// Com `topic`, o serviço guarda só o último aviso daquele tipo enquanto o celular está sem sinal. Gol vai sem, pra chegar todos.
 export async function envia(sub, aviso, chave, dono) {
-  const r = await fetch(sub.endpoint, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { authorization: await assina(sub.endpoint, chave, dono), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '900', urgency: 'high', topic: aviso.tag || 'geral' }, body: await cifra(cabe(aviso), sub.keys.p256dh, sub.keys.auth) });
+  const r = await fetch(sub.endpoint, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { authorization: await assina(sub.endpoint, chave, dono), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '7200', urgency: 'high', ...(aviso.tag && { topic: aviso.tag }) }, body: await cifra(cabe(aviso), sub.keys.p256dh, sub.keys.auth) });
   return r.status;
 }

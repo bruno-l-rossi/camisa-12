@@ -40,6 +40,7 @@ const quem = g => g?.n ? `${g.n} ${g.m}${g.x ? ` (${g.x})` : ''}` : '';
 const autores = j => j.gols.map(quem).filter(Boolean).join(', ');
 
 // Monta 1 aviso só: o gol em cima e, embaixo, os outros jogos rolando. Jogo silenciado não entra em lugar nenhum.
+// Sai sem `tag` de propósito: com a mesma tag, o Android troca o aviso do gol anterior pelo novo.
 export function monta(novos, jogos, mudos = []) {
   const m = new Set(mudos.map(String)), v = novos.filter(x => x.tipo === 'gol' && !m.has(x.id)); if (!v.length) return null;
   const por = Object.fromEntries(jogos.map(j => [j.id, j])), ids = [...new Set(v.map(x => x.id))], um = v.length === 1 && v[0];
@@ -47,7 +48,7 @@ export function monta(novos, jogos, mudos = []) {
   const titulo = um ? `${rot(um)}. ${placar(por[um.id])}` : ids.length === 1 ? `${v.length} gols. ${placar(por[ids[0]])}` : v.map(rot).join('. ');
   const linhas = um ? [quem(um.autor)] : ids.length === 1 ? [autores(por[ids[0]])] : ids.map(i => linha(por[i]));
   const vivos = jogos.filter(j => j.s === 'in' && !ids.includes(j.id) && !m.has(j.id)), outros = vivos.map(linha);
-  return { titulo, texto: [...linhas.filter(Boolean), ...(outros.length ? ['Outros jogos agora:', ...outros] : [])].join('\n'), tag: 'gols', ids: [...ids, ...vivos.map(j => j.id)], url: ids.length === 1 ? `/#/jogo/${ids[0]}` : '/#/inicio' };
+  return { titulo, texto: [...linhas.filter(Boolean), ...(outros.length ? ['Outros jogos agora:', ...outros] : [])].join('\n'), ids: [...ids, ...vivos.map(j => j.id)], url: ids.length === 1 ? `/#/jogo/${ids[0]}` : '/#/inicio' };
 }
 const linha = j => { const a = autores(j); return placar(j) + (a ? `: ${a}` : ''); };
 

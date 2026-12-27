@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { ler, compara, monta, montaFim, montaEscala, leEscala, proxima } from '../servidor/gols.js';
-import { cifra, de64, em64, valida, assina, novaChave } from '../servidor/push.js';
+import { cifra, de64, em64, valida, assina, novaChave, envia } from '../servidor/push.js';
 const J = (id, h, a, gh, ga, gols = [], s = 'in') => ({ id, d: 0, s, h: { id: 'h' + id, n: h }, a: { id: 'a' + id, n: a }, gh, ga, gols });
 const G = (t, n, m, x = '') => ({ t, n, m, x });
 const E0 = { 1: { gh: 0, ga: 0, s: 'in' }, 2: { gh: 1, ga: 0, s: 'in' } };
@@ -45,6 +45,15 @@ test('assinatura confere e só aceita serviço de aviso conhecido', async () => 
   const k = await novaChave(), s = await assina('https://web.push.apple.com/x', k, 'https://a.workers.dev'), jwt = s.match(/t=([^,]+)/)[1], [a, b, c] = jwt.split('.');
   const pk = await crypto.subtle.importKey('raw', de64(k.publica), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pk, de64(c), new TextEncoder().encode(`${a}.${b}`)));
   const keys = { p256dh: k.publica, auth: 'BTBZMqHH6r4Tts7J_aSIgg' }; for (const [e, v] of [['https://fcm.googleapis.com/fcm/send/x', true], ['https://web.push.apple.com/x', true], ['https://evil.com/x', false], ['https://fcm.googleapis.com.evil.com/x', false], ['http://127.0.0.1/', false]]) assert.equal(valida({ endpoint: e, keys }), v, e);
+});
+test('2 gols seguidos no mesmo jogo: 2 avisos, e o 2º não apaga o 1º', async () => {
+  const T = G('h1', 'Y. Tielemans', "47'"), R = G('h1', 'M. Rashford', "51'"), man2 = (n, g) => [J('1', 'Man United', 'Nottingham', n, 0, g)];
+  const a = compara({ 1: { gh: 0, ga: 0, s: 'in' } }, man2(1, [T])), b = compara(a.estado, man2(2, [T, R])), m1 = monta(a.novos, man2(1, [T])), m2 = monta(b.novos, man2(2, [T, R]));
+  assert.equal(m1.titulo, 'Gol: Man United. Man United 1-0 Nottingham'); assert.equal(m2.titulo, 'Gol: Man United. Man United 2-0 Nottingham'); assert.equal(m2.texto, "M. Rashford 51'"); assert.ok(!m1.tag && !m2.tag);
+  const k = await novaChave(), sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: k.publica, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } }, real = globalThis.fetch, vistos = [];
+  globalThis.fetch = async (_, o) => { vistos.push(o.headers); return new Response(null, { status: 201 }); };
+  try { await envia(sub, m2, k, 'https://a.pages.dev'); await envia(sub, { titulo: 'x', texto: '', tag: 'fim' }, k, 'https://a.pages.dev'); } finally { globalThis.fetch = real; }
+  assert.ok(!('topic' in vistos[0])); assert.equal(vistos[1].topic, 'fim');
 });
 const che = (s, x = {}) => ({ ...J('9', 'Coventry', 'Chelsea', 0, 2, [G('363', 'J. Pedro', "31'"), G('363', 'Palmer', "80'")], s), a: { id: '363', n: 'Chelsea' }, ok: s === 'post', pen: '', ...x });
 test('fim de jogo do Chelsea: 1 aviso só, e só dele', () => {

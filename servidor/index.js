@@ -58,6 +58,7 @@ export class Vigia extends DurableObject {
       const s = await envia(sub, aviso, await this.chave(), await this.kv.get('origem'));
       if (s === 404 || s === 410) { console.log('aviso', s); await this.kv.delete(k); } // aparelho desligou o aviso
       else if (s >= 300) console.error('aviso recusado', new URL(sub.endpoint).hostname, s);
+      else console.log('aviso enviado', s, aviso.titulo);
       return s;
     } catch (e) { console.error('aviso falhou', e.message); }
   }

@@ -68,7 +68,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
 - `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.
 - `nomes.js` tem os nomes curtos dos 20 times desta temporada. Os que subirem aparecem com o nome da ESPN.
-- No iPhone, cada gol vira um aviso novo na lista: o sistema ainda não troca o anterior. No Android, o novo substitui o antigo.
+- Cada gol vira um aviso novo na lista, sem apagar o anterior. Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
 - O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.
 - O aviso depende de a fonte publicar o gol, então chega alguns segundos depois do lance.
 - Silenciar vale pro aparelho em que você tocou. Avisos de outros apps continuam chegando.
