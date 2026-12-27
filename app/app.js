@@ -85,12 +85,28 @@ function lances(d) {
   }).filter(Boolean);
 }
 const lados = d => ['home', 'away'].map(l => { const c = d.header.competitions[0].competitors.find(x => x.homeAway === l); return { id: c.team.id, n: D.nome(c.team), g: c.score ?? '' }; });
-// Do lance mais recente pro mais antigo.
-function vLances(L, c) {
-  const txt = { gol: l => [`Gol de ${h(l.a[0]?.n)}`, l.sub.includes('penalty') ? 'De pênalti' : l.a[1] ? `Passe de ${h(l.a[1].n)}` : l.sub.includes('free-kick') ? 'De falta' : ''], contra: l => [`Gol contra de ${h(l.a[0]?.n)}`, ''], perdido: l => [`${h(l.a[0]?.n)} perde pênalti`, ''], troca: l => [`Entra ${h(l.a[0]?.n)}`, l.a[1] ? `Sai ${h(l.a[1].n)}` : ''], am: l => [`${h(l.a[0]?.n || 'Amarelo')}`, 'Cartão amarelo'], vm: l => [`${h(l.a[0]?.n || 'Vermelho')} expulso`, l.seg ? '2º amarelo' : 'Cartão vermelho'] };
-  const ic = { gol: I.bola, contra: I.contra, perdido: I.contra, troca: I.troca, am: I.am, vm: I.vm };
-  const v = L.map(l => l.t === 'int' ? `<div class="ln marco">Intervalo, ${l.pl}</div>` : l.t === 'fim' ? `<div class="ln marco">Fim do tempo normal, ${l.pl}</div>` : (([a, b]) => `<div class="ln"><span class="m">${h(l.m)}</span>${ic[l.t]}<span><b>${a}</b><span class="sr"> (${h(c[l.i].n)})</span>${b ? `<small>${b}</small>` : ''}</span><span class="pl">${['gol', 'contra'].includes(l.t) ? l.pl : ''}${esc(c[l.i].id, 22)}</span></div>`)(txt[l.t](l)));
-  return v.length ? v.reverse().join('') : '<p class="vazio">Nenhum lance registrado ainda.</p>';
+// Tela do jogo: gols, pênaltis perdidos e expulsões à vista, do mais recente pro mais antigo. O resto abre no toque.
+const GR = ['gol', 'contra', 'perdido'], sobre = n => (n || '').split(' ').at(-1);
+function grande(l, c) {
+  const p = l.a[0] || {}, f = FOTOS[p.id], perd = l.t === 'perdido';
+  const sub = l.t === 'contra' ? `Gol contra, a favor do ${h(c[l.i].n)}` : perd ? 'Pênalti perdido' : l.sub.includes('penalty') ? 'Gol de pênalti' : l.a[1] ? `Gol, passe de ${h(l.a[1].n)}` : l.sub.includes('free-kick') ? 'Gol de falta' : 'Gol';
+  return `<div class="lg ${perd ? 'perd' : ''}"><span class="m">${h(l.m)}</span><span class="ft">${f && !semFoto.has(p.id) ? `<img class="gf" alt="" data-foto="${h(p.id)}" src="${FT}110x140/${f}.png">` : ''}${esc(c[l.i].id, 20)}</span><span><b>${h(p.n || c[l.i].n)}</b><small>${sub}</small><span class="sr"> (${h(c[l.i].n)})</span></span><span class="pl">${perd ? I.contra : l.pl}</span></div>`;
+}
+function miudo(l, c) {
+  const t = `<b>${h(l.a[0]?.n || c[l.i].n)}</b>` + (l.t === 'troca' ? (l.a[1] ? ` no lugar de ${h(sobre(l.a[1].n))}` : ' entrou') : l.t === 'vm' ? ` expulso${l.seg ? ', 2º amarelo' : ''}` : '<span class="sr">, amarelo</span>');
+  return `<div class="lc"><span class="m">${h(l.m)}</span>${I[l.t]}<span>${t}<span class="sr"> (${h(c[l.i].n)})</span></span>${esc(c[l.i].id, 16)}</div>`;
+}
+const qt = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : '';
+// Parte que abre no toque. Fica como a pessoa deixou quando a tela atualiza sozinha.
+const abertos = new Set();
+const dobra = (k, ic, t, sub, corpo) => `<details class="dob" data-dob="${k}" ${abertos.has(k) ? 'open' : ''}><summary>${ic}<span><b>${t}</b><small>${sub}</small></span>${I.dir}</summary>${corpo}</details>`;
+document.addEventListener('toggle', e => { const k = e.target.dataset?.dob; if (k) abertos[e.target.open ? 'add' : 'delete'](k); }, true);
+async function vJogo(d, L, c) {
+  const V = [...L].reverse(), topo = V.filter(l => GR.includes(l.t) || l.t === 'vm'), resto = V.filter(l => ['troca', 'am'].includes(l.t)), n = k => resto.filter(l => l.t === k).length;
+  const st = await vNumeros(d, c), mapa = vChutes(d, c), acabou = d.header.competitions[0].status.type.state === 'post';
+  return `${topo.some(l => GR.includes(l.t)) ? '' : `<p class="vazio sg">${acabou ? 'Jogo sem gols.' : 'Sem gols até agora.'}</p>`}${topo.map(l => GR.includes(l.t) ? grande(l, c) : miudo(l, c)).join('')}
+${resto.length ? dobra('trocas', I.troca, 'Trocas e amarelos', [qt(n('troca'), 'troca', 'trocas'), qt(n('am'), 'amarelo', 'amarelos')].filter(Boolean).join(', '), resto.map(l => miudo(l, c)).join('')) : ''}
+<div class="vao"></div>${st}${mapa ? dobra('mapa', I.jogo, 'Mapa de chutes', `De onde saiu cada um dos ${chutes(d).length} chutes`, mapa) : ''}`;
 }
 
 const claro = c => { const [r, g, b] = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150; };
@@ -111,7 +127,7 @@ function cara(p, k, grande = false) {
   return `<span class="cam ${comFoto.has(i) ? 'ft' : ''}" ${st}>${FOTOS[i] && !semFoto.has(i) ? `<s><img class="${grande ? 'gr2' : ''}" alt="" data-foto="${h(i)}" src="${FT}${grande ? '110x140' : '40x40'}/${FOTOS[i]}.png"></s>` : ''}<i ${st}>${h(p.jersey)}</i></span>`;
 }
 document.addEventListener('load', e => { const i = e.target.dataset?.foto; if (i) { comFoto.add(i); e.target.closest('.cam')?.classList.add('ft'); } }, true);
-document.addEventListener('error', e => { const i = e.target.dataset?.foto; if (!i) return; semFoto.add(i); comFoto.delete(i); e.target.closest('.cam')?.classList.remove('ft'); e.target.parentElement.remove(); }, true);
+document.addEventListener('error', e => { const i = e.target.dataset?.foto; if (!i) return; semFoto.add(i); comFoto.delete(i); e.target.closest('.cam')?.classList.remove('ft'); (e.target.classList.contains('gf') ? e.target : e.target.parentElement).remove(); }, true);
 async function vEscala(d, L, c) {
   const rs = c.map(t => d.rosters?.find(r => r.team.id === t.id)).filter(r => r?.roster?.some(p => p.starter));
   if (rs.length < 2) return '<p class="vazio">A escalação sai cerca de 1 hora antes do jogo.</p>';
@@ -158,19 +174,23 @@ function vChutes(d, c) {
   const nomes = d.header.competitions[0].competitors, dn = i => nomes.find(x => x.team.id === c[i].id).team.displayName, todos = chutes(d); if (!todos.length) return '';
   const i = chT === null ? Math.max(0, c.findIndex(x => x.id === CHE)) : chT; chV = todos.filter(s => s.t === dn(i));
   const s = chV[chSel], n = k => chV.filter(x => x.k === k).length, ks = Object.keys(CH).filter(n);
-  return `<h2>Mapa de chutes</h2><div class="abas cheia" role="group">${c.map((t, k) => `<button data-cht="${k}" aria-pressed="${k === i}">${h(t.n)}</button>`).join('')}</div>
+  return `<div class="abas cheia" role="group">${c.map((t, k) => `<button data-cht="${k}" aria-pressed="${k === i}">${h(t.n)}</button>`).join('')}</div>
 <svg class="mapa" viewBox="0 0 340 272" role="img" aria-label="${h(c[i].n)}: ${chV.length} chutes, ${ks.map(k => `${n(k)} ${CH[k].toLowerCase()}`).join(', ')}"><g class="risco"><path d="M1 10h338v262H1zM69 10v87h202V10M125 10v29h90V10M139 97a41 41 0 0 0 62 0"/><path class="tr" d="M151 10V3h38v7"/><circle cx="170" cy="71" r="1.500"/></g>
 ${s ? `<path class="rumo" d="M${s.x} ${s.y}L${s.x2} ${s.y2}"/>` : ''}${chV.map((x, q) => [x, q]).sort((a, b) => (a[0].k === 'gol') - (b[0].k === 'gol')).map(([x, q]) => `<g class="${q === chSel ? 'sel' : ''}" transform="translate(${x.x.toFixed(1)} ${x.y.toFixed(1)})">${ponto(x.k)}</g>`).join('')}</svg>
 <p class="info" aria-live="polite">${s ? `<b>${h(s.m)} ${h(s.n)}</b>, ${CH[s.k].toLowerCase()}${s.pen ? ', pênalti' : ''}` : 'Toque num chute pra ver quem foi.'}</p>
 <div class="leg">${ks.map(k => `<span><svg viewBox="-10 -10 20 20" aria-hidden="true">${ponto(k)}</svg>${CH[k]} ${n(k)}</span>`).join('')}</div>
-<details class="lista"><summary>Ver em lista</summary>${chV.map(x => `<div><span>${h(x.m)}</span><span>${h(x.n)}</span><span>${CH[x.k]}</span></div>`).join('')}</details><div class="vao"></div><h2>Números do jogo</h2>`;
+<details class="lista"><summary>Ver em lista</summary>${chV.map(x => `<div><span>${h(x.m)}</span><span>${h(x.n)}</span><span>${CH[x.k]}</span></div>`).join('')}</details>`;
 }
 const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '-';
-function vNumeros(d, c) {
+const PRI = ['Posse de bola', 'Gols esperados (xG)', 'Finalizações', 'No gol', 'Escanteios', 'Passes certos'];
+async function vNumeros(d, c) {
   const t = c.map(x => Object.fromEntries((d.boxscore?.teams?.find(y => y.team.id === x.id)?.statistics || []).map(s => [s.name, parseFloat(s.displayValue)])));
-  if (t.some(x => x.totalShots == null)) return '<p class="vazio">As estatísticas aparecem quando a bola rola.</p>';
-  const n = k => t.map(x => x[k]), S = [['Posse de bola', t.map(x => Math.round(x.possessionPct) + '%'), n('possessionPct')], ['Finalizações', n('totalShots')], ['No gol', n('shotsOnTarget')], ['Chutes bloqueados', n('blockedShots')], ['Defesas do goleiro', n('saves')], ['Escanteios', n('wonCorners')], ['Passes', n('totalPasses')], ['Passes certos', t.map(x => pc(x.accuratePasses, x.totalPasses)), t.map(x => x.accuratePasses / x.totalPasses)], ['Cruzamentos certos', t.map(x => `${x.accurateCrosses}/${x.totalCrosses}`), n('accurateCrosses')], ['Bolas longas certas', t.map(x => `${x.accurateLongBalls}/${x.totalLongBalls}`), n('accurateLongBalls')], ['Desarmes', n('effectiveTackles')], ['Interceptações', n('interceptions')], ['Cortes', n('totalClearance')], ['Faltas', n('foulsCommitted')], ['Impedimentos', n('offsides')], ['Amarelos', n('yellowCards')], ['Vermelhos', n('redCards')]];
-  return vChutes(d, c) + `<div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>` + S.filter(s => s[1].every(x => x != null && !/NaN|undefined/.test(x))).map(([k, v, w = v]) => `<div class="st"><b class="${w[0] > w[1] ? 'v' : ''}">${v[0]}</b><span>${k}</span><b class="${w[1] > w[0] ? 'v' : ''}">${v[1]}</b></div>`).join('');
+  if (t.some(x => x.totalShots == null)) return '<h2>Números do jogo</h2><p class="vazio">Os números aparecem pouco depois de a bola rolar.</p>';
+  const xg = await D.xg(d.header.league?.slug, d.header.id || d.header.competitions[0].id, c[0].id);
+  const n = k => t.map(x => x[k]), S = [['Posse de bola', t.map(x => Math.round(x.possessionPct) + '%'), n('possessionPct')], ...(xg ? [['Gols esperados (xG)', xg.map(n2), xg]] : []), ['Finalizações', n('totalShots')], ['No gol', n('shotsOnTarget')], ['Chutes bloqueados', n('blockedShots')], ['Defesas do goleiro', n('saves')], ['Escanteios', n('wonCorners')], ['Passes', n('totalPasses')], ['Passes certos', t.map(x => pc(x.accuratePasses, x.totalPasses)), t.map(x => x.accuratePasses / x.totalPasses)], ['Cruzamentos certos', t.map(x => `${x.accurateCrosses}/${x.totalCrosses}`), n('accurateCrosses')], ['Bolas longas certas', t.map(x => `${x.accurateLongBalls}/${x.totalLongBalls}`), n('accurateLongBalls')], ['Desarmes', n('effectiveTackles')], ['Interceptações', n('interceptions')], ['Cortes', n('totalClearance')], ['Faltas', n('foulsCommitted')], ['Impedimentos', n('offsides')], ['Amarelos', n('yellowCards')], ['Vermelhos', n('redCards')]];
+  const ln = S.filter(s => s[1].every(x => x != null && !/NaN|undefined/.test(x))), html = v => v.map(([k, v, w = v]) => `<div class="st"><b class="${w[0] > w[1] ? 'v' : ''}">${v[0]}</b><span>${k}</span><b class="${w[1] > w[0] ? 'v' : ''}">${v[1]}</b></div>`).join('');
+  const um = ln.filter(x => PRI.includes(x[0])), dois = ln.filter(x => !PRI.includes(x[0]));
+  return `<h2>Números do jogo</h2><div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>${html(um)}${dois.length ? dobra('nums', I.numeros, 'Mais números', `Desarmes, faltas, cruzamentos e outros ${dois.length - 3}`, html(dois)) : ''}`;
 }
 function vPrevia(d, c) {
   const u = c.map(t => (d.lastFiveGames?.find(x => x.team.id === t.id)?.events || []).filter(e => !D.mudo(e.id)).map(e => ({ W: 'V', D: 'E', L: 'D' })[e.gameResult]).filter(Boolean)), t = c.map(x => tab.find(y => y.id === x.id));
@@ -182,7 +202,7 @@ ${e.length ? `<div class="vao"></div><h2>Últimos confrontos</h2>${e.map(x => { 
 async function jogo(id, v) {
   if (!id) return topo('Jogo') + `<div class="folha">${falhou ? erro : busca}</div>`;
   const d = await D.resumo(id), k = d.header.competitions[0], c = lados(d), s = k.status.type, L = lances(d), est = d.gameInfo?.venue?.fullName, sj = D.semJogo(s.name), pr = s.state === 'pre' || sj, par = D.parado({ st: s.name }), sh = sj || k.timeValid === false;
-  const op = pr ? [['previa', 'Antes do jogo'], ['escala', 'Escalação']] : [['lances', 'Lances'], ['escala', 'Escalação'], ['nums', 'Estatísticas']], at = op.some(o => o[0] === aba) ? aba : op[0][0];
+  const op = pr ? [['previa', 'Antes do jogo'], ['escala', 'Escalação']] : [['jogo', 'Jogo'], ['escala', 'Escalação']], at = op.some(o => o[0] === aba) ? aba : op[0][0];
   const gols = i => { const g = {}; L.filter(l => l.i === i && (l.t === 'gol' || l.t === 'contra')).forEach(l => (g[l.a[0]?.n + (l.t === 'contra' ? ' (contra)' : '')] ||= []).push(l.m)); return Object.entries(g).map(([n, m]) => `${h(n)} ${h(m.join(', '))}`).join('<br>'); };
   const ps = k.competitors.map(x => x.shootoutScore).filter(x => x != null), pen = ps.length === 2 ? ['home', 'away'].map(l => k.competitors.find(x => x.homeAway === l).shootoutScore).join('-') : '';
   vivoJogo = s.state === 'in' || (pr && !sj && Date.parse(k.date) - Date.now() < 54e5);
@@ -192,7 +212,7 @@ async function jogo(id, v) {
   return `<header class="topo">${v ? volta() : ''}<p>${s.state === 'in' ? `<span class="vivo">${h(min(k.status.displayClock, s.name))}</span>` : par ? D.rotulo(s.name) : `${pr ? '' : 'Encerrado, '}${pr ? quando(k.date) : quando(k.date).toLowerCase()}${pr && k.timeValid === false ? ', horário a definir' : ''}`}</p>
 <h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="${pr ? 'h' : ''}">${pr ? (sh ? 'x' : hora(k.date)) : `${h(c[0].g)}-${h(c[1].g)}`}</b><span>${esc(c[1].id, 62)}</span></div>
 ${pen ? `<p style="margin-top:10px">Pênaltis: ${h(pen)}</p>` : ''}${gols(0) || gols(1) ? `<div class="quem"><div>${gols(0)}</div><div>${gols(1)}</div></div>` : ''}</header>
-<div class="folha">${sj || (s.state === 'post' && Date.now() - Date.parse(k.date) > 1728e5) ? '' : silencio(id, m)}${abas(op, at, 'aba')}${await { lances: () => vLances(L, c), escala: () => vEscala(d, L, c), nums: () => vNumeros(d, c), previa: () => vPrevia(d, c) }[at]()}
+<div class="folha">${sj || (s.state === 'post' && Date.now() - Date.parse(k.date) > 1728e5) ? '' : silencio(id, m)}${abas(op, at, 'aba')}${await { jogo: () => vJogo(d, L, c), escala: () => vEscala(d, L, c), previa: () => vPrevia(d, c) }[at]()}
 <p class="nota">${[lg, est, d.gameInfo?.attendance > 0 && `${d.gameInfo.attendance.toLocaleString('pt-BR')} pessoas`, d.gameInfo?.officials?.[0] && `árbitro ${d.gameInfo.officials[0].displayName}`].filter(Boolean).map(h).join(' · ')}</p></div>`;
 }
 
@@ -302,7 +322,7 @@ async function busco(tudo) {
   falhou = r.some(x => x.status === 'rejected'); if (falhou) throw r.find(x => x.status === 'rejected').reason;
 }
 const salvos = {}; let antes = location.hash;
-addEventListener('hashchange', async () => { salvos[antes] = scrollY; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; spoiler = false; await desenha(true); scrollTo(0, vim ? salvos[antes] || 0 : 0); });
+addEventListener('hashchange', async () => { salvos[antes] = scrollY; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; abertos.clear(); spoiler = false; await desenha(true); scrollTo(0, vim ? salvos[antes] || 0 : 0); });
 let indo = false; addEventListener('popstate', () => { indo = !clicou; if (indo) passos = Math.max(0, passos - 1); clicou = false; }); let clicou = false, passos = 0;
 document.addEventListener('click', e => {
   const mp = e.target.closest('.mapa, .graf');

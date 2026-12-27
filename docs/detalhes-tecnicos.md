@@ -23,6 +23,7 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
 | [`DESIGN.md`](../DESIGN.md) | Identidade visual |
 | `mockups.html` | As 3 opções de visual do começo |
+| `mockup-lances.html` | As 2 opções da tela do jogo. O app usa a B |
 
 Atualiza a cada 15 s com bola rolando e a cada 60 s fora disso. Isso vale com o app aberto; o aviso de gol funciona com ele fechado.
 
@@ -53,6 +54,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
 - Na Premier League, a linha e o lado de cada titular vêm da escalação oficial da liga. Se ela não responder em 3 segundos, e nas copas, vale o lugar na formação que a ESPN manda: em 168 jogos, os dois bateram em 323 de 336 times.
 - O aviso de escalação usa só a ESPN.
+- O xG do jogo vem da ESPN. Jogo sem esse dado, como os amistosos, fica sem a linha.
 - A fonte da Premier League também não é oferecida oficialmente a apps de fora.
 - Escalação e fim de jogo avisam só do Chelsea.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.

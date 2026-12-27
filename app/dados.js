@@ -113,6 +113,12 @@ export async function escalaOficial(h, a, data) {
   };
   return Promise.race([busca().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
 }
+// Gols esperados dos 2 times, num pedido só. Sem o dado, ou zerado (amistoso), devolve null e a linha não aparece.
+export async function xg(liga, id, casa) {
+  if (!/^[a-z0-9._-]+$/i.test(liga || '')) return null; const u = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${liga}/events/${id}/competitions/${id}/competitors/${casa}/statistics`;
+  const busca = async () => { const s = Object.fromEntries((await pega(u, 30)).splits.categories.flatMap(c => c.stats).map(x => [x.name, x.value])), v = [s.expectedGoals, s.expectedGoalsConceded]; return v.every(Number.isFinite) && v[0] + v[1] > 0 ? v : null; };
+  return Promise.race([busca().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
+}
 export const resumo = (id, seg = 12) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
 
 export async function classificacao() {

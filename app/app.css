@@ -48,12 +48,8 @@ body::before{content:"";position:fixed;z-index:4;top:0;left:0;right:0;height:env
 .abas button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--claro);font-weight:600}.abas.cheia button{flex:1;text-align:center;padding:0 8px}
 .abas [aria-pressed=true]{background:var(--azul);color:#fff}
 
-/* lances */
-.ln{display:grid;grid-template-columns:50px 22px 1fr auto;gap:8px;align-items:center;margin:0 20px;min-height:58px;padding:8px 0;border-top:1px solid var(--linha)}
-.ln .m{font-weight:700;font-size:16px;color:var(--azul)}.ln b{font-weight:700}.ln small{display:block;font-size:13px;color:var(--apoio)}.ln .pl{font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
-.ln.marco{display:block;text-align:center;min-height:0;font-size:13px;color:var(--apoio);padding:10px 0}
-.ic{width:20px;height:20px;display:block}.am,.vm{width:12px;height:17px;border-radius:2px;margin:0 auto;display:block}.am{background:#F2B705}.vm{background:var(--vivo)}
-
+/* jogo: gols em cartão, trocas e cartões em linha fina, partes que abrem no toque */
+.ic{width:20px;height:20px;display:block}.am,.vm{width:12px;height:17px;border-radius:2px;margin:0 auto;display:block}.am{background:#F2B705}.vm{background:var(--vivo)}.vazio.sg{padding:12px 20px 20px}
 /* escalação */
 .tm{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;font-weight:600}.tm i{font-style:normal;margin-left:auto;color:#C9D2FF}
 .campo{margin:0 10px;background:var(--campo);border-radius:14px;overflow:hidden}
@@ -135,3 +131,14 @@ main{display:flex;flex-direction:column;min-height:100dvh}
 .esq{padding:0 20px;animation:pulsa 1.2s ease-in-out infinite alternate}.esq div{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;height:68px;border-top:1px solid var(--linha)}.esq i{display:block;height:14px;border-radius:7px;background:var(--claro)}.esq span i:first-child{width:62%;margin-bottom:9px}.esq span i:last-child{width:46%}
 @keyframes pulsa{to{opacity:.45}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}button:active,.prox a:active{transform:none}}
+
+/* jogo, partes */
+.lg{display:grid;grid-template-columns:52px 52px 1fr auto;gap:8px;align-items:center;margin:8px 12px;padding:10px 14px 10px 8px;min-height:76px;border-radius:14px;background:var(--claro)}
+.lg .m{font-weight:700;font-size:16px;color:var(--azul);text-align:center;white-space:nowrap}.lg b{display:block;font:400 21px/1.15 Marcellus,serif}.lg small{display:block;font-size:13px;color:var(--apoio);margin-top:2px}
+.lg .ft{position:relative;width:52px;height:52px;border-radius:50%;background:#fff;display:block}.lg .gf{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:top}.lg .ft .e{position:absolute;right:-4px;bottom:-3px;background:#fff;border-radius:50%;padding:2px;width:22px;height:22px}.lg .ft .e:first-child{right:10px;bottom:10px;width:32px;height:32px;padding:0}
+.lg .pl{font:400 32px/1 Marcellus,serif;font-variant-numeric:lining-nums;white-space:nowrap}.lg .pl .ic{width:26px;height:26px}
+.lg.perd{background:#fff;box-shadow:inset 0 0 0 1.5px var(--vivo)}.lg.perd small{color:var(--vivo);font-weight:700}
+.lc{display:grid;grid-template-columns:40px 16px 1fr 16px;gap:8px;align-items:center;margin:0 20px;min-height:30px;font-size:13px;color:var(--apoio)}.lc .m{font-weight:600}.lc b{font-weight:600;color:var(--tinta)}.lc .ic{width:14px;height:14px;margin:auto}.lc .am,.lc .vm{width:9px;height:13px}.lc .m{white-space:nowrap}
+.dob{margin:0 20px;border-top:1px solid var(--linha)}.lg+.dob,.lc+.dob{margin-top:14px}.dob>summary{list-style:none;display:grid;grid-template-columns:24px 1fr 20px;gap:12px;align-items:center;min-height:60px;cursor:pointer}.dob>summary::-webkit-details-marker{display:none}.dob>summary b{font-weight:700}.dob>summary small{display:block;font-size:13px;color:var(--apoio)}
+.dob>summary svg{width:22px;height:22px;fill:none;stroke:var(--azul);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.dob>summary svg:last-child{width:18px;transform:rotate(90deg);transition:transform .15s}.dob[open]>summary svg:last-child{transform:rotate(-90deg)}
+.dob .lc,.dob .st{margin:0}.dob .st:first-of-type{border-top:0}.dob .abas,.dob .info,.dob .leg{padding-left:0;padding-right:0}.dob .mapa{width:100%;margin:0}.dob .lista{margin:0}.dob[open]{padding-bottom:12px}
