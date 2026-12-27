@@ -13,7 +13,11 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/dados.js` | Busca, cache e contas |
 | `app/avisos.js`, `app/sw.js` | Ligar o aviso e mostrar a notificação |
 | `app/nomes.js` | Nomes curtos dos times |
-| `servidor/` | Vigia dos gols e envio dos avisos |
+| `app/fotos.js` | Liga cada jogador à foto dele. Refaça com `npm run fotos` quando a janela de transferências fechar |
+| `icones/` | Desenhos do ícone. O app usa o 2, Costas |
+| `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
+| `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
+| `servidor/numeros.js` | Junta os números de todos os jogadores |
 | `functions/api/` | Liga o site ao vigia |
 | `testes/` | Testes do aviso: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
@@ -37,7 +41,7 @@ Depois abra http://localhost:8787. Só abre neste computador.
 São 2 partes, as duas no plano grátis do Cloudflare:
 
 - **Site (Cloudflare Pages):** ligado a este repositório. Todo envio pra `main` publica sozinho.
-- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando algo em `servidor/` mudar:
+- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando mudar algo em `servidor/`, `app/campo.js` ou `app/nomes.js`:
 
       npx wrangler login
       npm run publicar:avisos
@@ -45,8 +49,12 @@ São 2 partes, as duas no plano grátis do Cloudflare:
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
+- Desarmes, interceptações, duelos, chances perdidas e gols + assistências vêm de um arquivo que o serviço refaz quando alguém abre a tela e ele tem mais de 3 horas. Na 1ª vez, leva menos de 1 minuto.
+- A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
+- Escalação e fim de jogo avisam só do Chelsea.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
 - A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.
+- As fotos ficam no site da Premier League. Jogador sem foto lá, ou recém-chegado, aparece só com o número.
 - Não tem nota de jogador: a do SofaScore é cálculo próprio deles.
 - Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
 - `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.

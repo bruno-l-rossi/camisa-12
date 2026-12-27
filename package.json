@@ -6,6 +6,7 @@
     "dev": "wrangler pages dev --port 8787",
     "dev:avisos": "wrangler dev -c servidor/wrangler.jsonc --port 8788",
     "publicar:avisos": "wrangler deploy -c servidor/wrangler.jsonc",
+    "fotos": "node scripts/fotos.mjs",
     "teste": "node --test testes/*.test.js"
   },
   "devDependencies": {

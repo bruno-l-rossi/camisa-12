@@ -112,13 +112,13 @@ export async function classificacao() {
   for (const o of of) if (t[o.id]) t[o.id].pt += o.pt - (3 * o.v + o.e);
   return ordena(Object.values(t));
 }
-// Posição de um time ao fim de cada rodada, somando os resultados já conhecidos.
-export function posicoes(id) {
+// Posição e pontos de todos os times ao fim de cada rodada, somando os resultados já conhecidos.
+export function posicoes() {
   const rs = rodadas(), t = vazia(), out = [];
   for (const r of Object.keys(rs).map(Number).sort((a, b) => a - b)) {
     const v = rs[r].filter(j => j.ok && j.gh != null && !parado(j) && !mudo(j.id)); if (!v.length) break;
     for (const j of v) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); }
-    const x = ordena(Object.values(t)).find(y => y.id === id); out.push({ r, pos: x.pos, pt: x.pt, meia: v.length < rs[r].length });
+    out.push({ r, meia: v.length < rs[r].length, t: Object.fromEntries(ordena(Object.values(t)).map(x => [x.id, { pos: x.pos, pt: x.pt }])) });
   }
   return out;
 }
@@ -165,4 +165,9 @@ export async function numerosTimes() {
   const ts = (await classificacao()).map(t => t.id), r = await lote(ts, async i => ({ id: i, s: await numeros(`${CORE}/seasons/${ano}/types/1/teams/${i}/statistics`) }));
   if (!r.some(Boolean)) throw new Error('sem dados');
   return r.filter(Boolean);
+}
+// Números de todos os jogadores, juntados pelo serviço de avisos. Devolve null enquanto ele monta a 1ª versão.
+export async function jogadores() {
+  const u = '/api/jogadores', r = await pega(u, 600); if (!r.js) { mem.delete(u); return null; }
+  return r;
 }

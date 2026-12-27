@@ -1,6 +1,6 @@
 # Camisa 12 ⚽
 
-A Premier League no celular: placar ao vivo, escalação, estatísticas e aviso de gol. Nesta versão, o Chelsea é o time em destaque.
+A Premier League no celular: placar ao vivo, escalação, estatísticas e avisos no celular. Nesta versão, o Chelsea é o time em destaque.
 
 É grátis, sem cadastro e sem anúncio.
 
@@ -11,16 +11,18 @@ A Premier League no celular: placar ao vivo, escalação, estatísticas e aviso 
 - **Android, no Chrome:** toque nos 3 pontos, em **Instalar e criar atalho** e em **Instalar**.
 - **iPhone, no Safari:** toque em **Compartilhar** e em **Adicionar à Tela de Início**. Deixe **Abrir como App da Web** ligado e toque em **Adicionar**.
 
-Depois abra pelo ícone e toque em **Ligar** no cartão Aviso de gol. Chega um aviso de teste em alguns segundos.
+Depois abra pelo ícone e toque em **Ligar** no cartão Avisos. Chega um aviso de teste em alguns segundos.
 
 ## O que dá pra fazer
 
 - **Acompanhar a rodada:** todos os jogos por horário, com setas pra rodada anterior e a próxima.
-- **Abrir qualquer jogo:** lances, escalação no campo, estatísticas e mapa de chutes.
-- **Receber aviso de gol:** o gol vem em cima. Ao expandir, aparecem os outros jogos rolando.
+- **Abrir qualquer jogo:** lances, escalação com fotos, banco de reservas, estatísticas e mapa de chutes.
+- **Receber avisos:** cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea. Ao expandir o aviso de gol, aparecem os outros jogos rolando.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
-- **Ver a tabela** geral, em casa e fora, e a posição do Chelsea rodada a rodada.
-- **Ver os rankings:** artilharia, assistências, clean sheets e outros, de jogadores e de times.
+- **Ver a tabela** geral, em casa e fora.
+- **Comparar times no gráfico:** a posição do Chelsea e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
+- **Ver os rankings:** gols, assistências, chances perdidas, desarmes, duelos e outros, de jogadores e de times.
+- **Ver o raio-x do Chelsea:** a posição dele entre os 20 times em 17 números.
 
 ## O que cada marca quer dizer
 
@@ -29,6 +31,7 @@ Depois abra pelo ícone e toque em **Ligar** no cartão Aviso de gol. Chega um a
 | Bola ao lado do jogador | Fez gol |
 | Seta azul curva | Deu assistência |
 | Seta vermelha com minuto | Saiu do jogo |
+| Seta verde com minuto | Entrou no jogo |
 | Sino cortado no lugar do placar | Jogo silenciado |
 | Faixa azul na tabela | 4 primeiros |
 | Faixa vermelha na tabela | Zona de rebaixamento |
@@ -47,10 +50,12 @@ No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem
 
 **Meus dados ficam seguros?** O app não pede nome, email nem senha. Se você ligar o aviso, o servidor guarda só o endereço de notificação do aparelho e os jogos silenciados. Desligar apaga os dois.
 
+**Como atualizo?** Feche o app e abra de novo, com internet. Não precisa reinstalar.
+
 **Achei um problema.** [Conte aqui](https://github.com/bruno-l-rossi/camisa-12/issues/new).
 
 ---
 
 Quer mexer no código? Veja os [detalhes técnicos](docs/detalhes-tecnicos.md).
 
-Projeto independente, sem vínculo com a Premier League, o Chelsea ou a ESPN. Os dados vêm da ESPN, por uma fonte que não é oficial e pode mudar sem aviso.
+Projeto independente, sem vínculo com a Premier League, o Chelsea ou a ESPN. Os dados vêm da ESPN e as fotos do site da Premier League, por fontes que podem mudar sem aviso.

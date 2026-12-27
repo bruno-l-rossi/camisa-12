@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { ler, compara, monta, proxima } from '../servidor/gols.js';
+import { ler, compara, monta, montaFim, montaEscala, leEscala, proxima } from '../servidor/gols.js';
 import { cifra, de64, em64, valida, assina, novaChave } from '../servidor/push.js';
 const J = (id, h, a, gh, ga, gols = [], s = 'in') => ({ id, d: 0, s, h: { id: 'h' + id, n: h }, a: { id: 'a' + id, n: a }, gh, ga, gols });
 const G = (t, n, m, x = '') => ({ t, n, m, x });
@@ -42,4 +42,21 @@ test('assinatura confere e só aceita serviço de aviso conhecido', async () => 
   const k = await novaChave(), s = await assina('https://web.push.apple.com/x', k, 'https://a.workers.dev'), jwt = s.match(/t=([^,]+)/)[1], [a, b, c] = jwt.split('.');
   const pk = await crypto.subtle.importKey('raw', de64(k.publica), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pk, de64(c), new TextEncoder().encode(`${a}.${b}`)));
   const keys = { p256dh: k.publica, auth: 'BTBZMqHH6r4Tts7J_aSIgg' }; for (const [e, v] of [['https://fcm.googleapis.com/fcm/send/x', true], ['https://web.push.apple.com/x', true], ['https://evil.com/x', false], ['https://fcm.googleapis.com.evil.com/x', false], ['http://127.0.0.1/', false]]) assert.equal(valida({ endpoint: e, keys }), v, e);
+});
+const che = (s, x = {}) => ({ ...J('9', 'Coventry', 'Chelsea', 0, 2, [G('363', 'J. Pedro', "31'"), G('363', 'Palmer', "80'")], s), a: { id: '363', n: 'Chelsea' }, ok: s === 'post', pen: '', ...x });
+test('fim de jogo do Chelsea: 1 aviso só, e só dele', () => {
+  const E = { 9: { gh: 0, ga: 2, s: 'in' }, 2: { gh: 1, ga: 0, s: 'in' } }, js = [che('post'), man], a = compara(E, js), m = montaFim(a.novos, js);
+  assert.equal(m.titulo, 'Fim de jogo: Coventry 0-2 Chelsea'); assert.equal(m.texto, "J. Pedro 31', Palmer 80'\nOutros jogos agora:\nMan United 1-0 Nottingham: Bruno 12' (pên.)"); assert.equal(monta(a.novos, js), null);
+  assert.equal(compara(a.estado, js).novos.length, 0); assert.equal(montaFim(a.novos, js, ['9']), null); assert.ok(!/United/.test(montaFim(a.novos, js, ['2']).texto));
+  assert.equal(compara({ 2: { gh: 1, ga: 0, s: 'in' } }, [{ ...man, s: 'post', ok: true }]).novos.length, 0); assert.equal(compara(E, [che('post', { ok: false })]).novos.length, 0);
+});
+test('gol no último lance sem autor: o fim não se perde', () => {
+  const js = [che('post', { gols: [] })], a = compara({ 9: { gh: 0, ga: 1, s: 'in' } }, js); assert.equal(a.novos.length, 0); assert.deepEqual(compara(a.estado, js).novos.map(x => x.tipo), ['fim', 'gol']);
+});
+test('escalação: espera os 11, respeita silenciado e acorda 80 min antes', () => {
+  const P = (n, s, p) => ({ starter: s, position: { abbreviation: p }, athlete: { shortName: `X. ${n}`, displayName: n } }), pos = ['G', 'LB', 'CD-L', 'CD-R', 'RB', 'DM', 'DM', 'AM-L', 'AM', 'AM-R', 'F'], r = [...pos.map((p, i) => P('T' + i, true, p)), P('Palmer', false, 'SUB')];
+  assert.equal(leEscala({}), null); assert.equal(leEscala({ rosters: [{ team: { id: '363' }, roster: r.slice(3) }] }), null);
+  const e = leEscala({ rosters: [{ team: { id: '388' }, roster: [] }, { team: { id: '363' }, formation: '4-2-3-1', roster: r }] }), j = che('pre', { d: Date.UTC(2026, 11, 27, 14) }), m = montaEscala(e, j);
+  assert.equal(m.titulo, 'Saiu a escalação do Chelsea: 4-2-3-1'); assert.equal(m.texto, 'T0; T1, T2, T3, T4; T5, T6; T7, T8, T9; T10\nBanco: Palmer\nCoventry x Chelsea, 11:00'); assert.equal(montaEscala(e, j, ['9']), null);
+  const M = 6e4; assert.equal(proxima([j], j.d - 100 * M), j.d - 80 * M); assert.equal(proxima([j], j.d - 70 * M), j.d - 69 * M); assert.equal(proxima([j], j.d - 70 * M, {}, '9'), j.d - M);
 });

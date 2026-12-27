@@ -1,4 +1,4 @@
-// Recebe o aviso de gol e abre o jogo no toque. Antes de mostrar, confere os jogos silenciados neste aparelho.
+// Recebe o aviso e abre o jogo no toque. Antes de mostrar, confere os jogos silenciados neste aparelho.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
@@ -7,7 +7,7 @@ self.addEventListener('push', e => {
     let m = []; try { m = await (await (await caches.open('silenciados')).match('/silenciados')).json(); } catch { /* nada silenciado */ }
     // O celular exige mostrar algo a cada aviso recebido, então o texto sai neutro.
     if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, url: '/#/inicio' };
-    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag, icon: '/icone-192.png', badge: '/icone-192.png', lang: 'pt-BR', data: { url: d.url || '/' } });
+    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/' } });
   })());
 });
 self.addEventListener('notificationclick', e => {

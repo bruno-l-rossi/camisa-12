@@ -6,8 +6,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "durable_objects": { "bindings": [{ "name": "VIGIA", "class_name": "Vigia" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vigia"] }],
+  "durable_objects": { "bindings": [{ "name": "VIGIA", "class_name": "Vigia" }, { "name": "NUMEROS", "class_name": "Numeros" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vigia"] }, { "tag": "v2", "new_sqlite_classes": ["Numeros"] }],
   "triggers": { "crons": ["7 * * * *"] },
   "observability": { "enabled": true }
 }

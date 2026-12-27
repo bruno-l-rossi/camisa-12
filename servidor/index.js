@@ -1,9 +1,10 @@
 // Vigia dos gols e envio dos avisos. O site (pasta app) chega aqui por functions/api.
 import { DurableObject } from 'cloudflare:workers';
-import { ler, compara, monta, proxima, CHE } from './gols.js';
+import { ler, compara, monta, montaFim, montaEscala, leEscala, esperaEscala, proxima, CHE } from './gols.js';
 import { novaChave, valida, envia } from './push.js';
+export { Numeros } from './numeros.js';
 
-const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que o gol vai chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3;
+const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que os avisos vão chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3;
 const pega = async (u, base = FONTE) => { const r = await fetch(base + u, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`fonte ${r.status}`); return r.json(); };
 const dia = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(t).replace(/-/g, ''); // a fonte separa os dias pelo horário de Nova York
 const cod = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -15,6 +16,7 @@ export default {
     const v = env.VIGIA.getByName('unico');
     try {
       if (req.method === 'GET' && u.pathname === '/api/chave') return json({ chave: await v.publica() });
+      if (req.method === 'GET' && u.pathname === '/api/jogadores') return json(await env.NUMEROS.getByName('unico').le());
       if (req.method !== 'POST' || !/^application\/json/.test(req.headers.get('content-type') || '')) return json({ erro: 'nao existe' }, 404);
       const t = await req.text(); if (t.length > 8000) return json({ erro: 'grande' }, 413);
       let c; try { c = JSON.parse(t); } catch { return json({ erro: 'formato' }, 400); }
@@ -75,14 +77,21 @@ export class Vigia extends DurableObject {
     if (copa?.liga) try { r.push(...ler(await pega(`/${copa.liga}/scoreboard?dates=${dia(copa.d)}`, this.env.FONTE), CHE)); } catch (e) { console.error('copa', e.message); }
     return r;
   }
+  // Olha a ficha do jogo do Chelsea 1 vez por minuto até os 11 saírem. Falha aqui não atrapalha o aviso de gol.
+  async escala(jogos, agora) {
+    const j = esperaEscala(jogos, agora), v = await this.kv.get('escala'); if (!j || (v?.id === j.id && (v.feito || agora - v.em < 50e3))) return null;
+    try { const e = leEscala(await pega(`/all/summary?event=${j.id}`, this.env.FONTE)); await this.kv.put('escala', { id: j.id, em: agora, feito: !!e }); return e && { e, j }; }
+    catch (x) { console.error('escala', x.message); return null; }
+  }
   async alarm() {
     const agora = Date.now(); let volta = agora + 15e3;
     try {
       const aps = await this.aparelhos(); if (!aps.size) { volta = null; return; }
       const jogos = await this.jogos(agora), v = await this.kv.get('visto');
       const { novos, estado } = compara(v && agora - v.em < 4 * H3 / 3 && !(v.vivo && agora - v.em > 1800e3) ? v.jogos : {}, jogos);
-      volta = proxima(jogos, agora, estado); await this.kv.put('visto', { em: agora, vivo: jogos.some(j => j.s === 'in'), jogos: estado }); // guarda antes de enviar, pra não repetir aviso
-      if (novos.length) await Promise.all([...aps].map(([k, a]) => { const m = monta(novos, jogos, a.mudos); return m && this.manda(k, a.sub, m); }));
+      const esc = await this.escala(jogos, agora), ve = await this.kv.get('escala');
+      volta = proxima(jogos, agora, estado, ve?.feito ? ve.id : ''); await this.kv.put('visto', { em: agora, vivo: jogos.some(j => j.s === 'in'), jogos: estado }); // guarda antes de enviar, pra não repetir aviso
+      if (novos.length || esc) await Promise.all([...aps].map(async ([k, a]) => { for (const m of [monta(novos, jogos, a.mudos), montaFim(novos, jogos, a.mudos), esc && montaEscala(esc.e, esc.j, a.mudos)]) if (m) await this.manda(k, a.sub, m); }));
     } catch (e) { console.error('vigia', e.message); const v = await this.kv.get('visto'); volta = agora + (v?.vivo ? 15e3 : 60e3); }
     finally { if (volta) await this.kv.setAlarm(Math.max(volta, Date.now() + 1000)); }
   }
