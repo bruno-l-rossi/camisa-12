@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "publicar": "wrangler deploy",
+    "dev": "wrangler pages dev --port 8787",
+    "dev:avisos": "wrangler dev -c servidor/wrangler.jsonc --port 8788",
+    "publicar:avisos": "wrangler deploy -c servidor/wrangler.jsonc",
     "teste": "node --test testes/*.test.js"
   },
   "devDependencies": {

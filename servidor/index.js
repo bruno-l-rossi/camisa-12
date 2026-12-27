@@ -1,4 +1,4 @@
-// Serviço de aviso de gol. O app em si é estático (pasta app); aqui só passa o que começa com /api/.
+// Vigia dos gols e envio dos avisos. O site (pasta app) chega aqui por functions/api.
 import { DurableObject } from 'cloudflare:workers';
 import { ler, compara, monta, proxima, CHE } from './gols.js';
 import { novaChave, valida, envia } from './push.js';
@@ -11,7 +11,7 @@ const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-c
 
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url); if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const u = new URL(req.url);
     const v = env.VIGIA.getByName('unico');
     try {
       if (req.method === 'GET' && u.pathname === '/api/chave') return json({ chave: await v.publica() });

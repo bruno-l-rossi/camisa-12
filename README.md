@@ -11,25 +11,29 @@ App de celular pra acompanhar a Premier League, com o Chelsea em destaque. Uso p
 - **Silenciar jogo:** no topo do Início (jogo do Chelsea do dia) ou dentro de qualquer jogo. Silencie antes de a bola rolar: depois, o placar já aparece ao abrir o app. Esconde placar, lances e avisos, e refaz a tabela sem ele até você tocar em "Já assisti".
 
 ## Como abrir no computador
-Precisa do Node. Na pasta do projeto:
+Precisa do Node. Na pasta do projeto, em 2 abas do terminal:
 
     npm install
+    npm run dev:avisos
     npm run dev
 
-Depois abra o endereço que aparecer (http://localhost:8787). Só abre neste computador.
+Depois abra http://localhost:8787. Só abre neste computador.
 
 ## Como publicar
-O app e o aviso de gol sobem juntos, num Cloudflare Worker. Cabe no plano grátis.
+São 2 partes, as duas no plano grátis do Cloudflare:
 
-    npx wrangler login
-    npm run publicar
+- **Site (Cloudflare Pages):** ligado a este repositório. Todo envio pra `main` publica sozinho.
+- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando algo em `servidor/` mudar:
 
-O primeiro comando abre o navegador pra você autorizar. O segundo devolve o link. Rode o segundo de novo a cada mudança.
+      npx wrangler login
+      npm run publicar:avisos
+
+Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Como pôr no celular
 1. Abra o link.
    - iPhone (Safari): Compartilhar, Adicionar à Tela de Início. O aviso de gol só funciona pelo ícone, no iOS 16.4 ou mais novo.
-   - Android (Chrome): menu de 3 pontos, Adicionar à tela inicial.
+   - Android (Chrome): menu de 3 pontos, Instalar e criar atalho, Instalar. Em versões antigas: Adicionar à tela inicial.
 2. No Início, toque em Ligar no cartão Aviso de gol. Chega um aviso de teste.
 
 O link é público: quem tiver o endereço abre. O serviço aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
@@ -46,6 +50,7 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/avisos.js`, `app/sw.js` | Ligar o aviso e mostrar a notificação |
 | `app/nomes.js` | Nomes curtos dos times |
 | `servidor/` | Vigia dos gols e envio dos avisos |
+| `functions/api/` | Liga o site ao vigia |
 | `testes/` | Testes do aviso: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
 | `DESIGN.md` | Identidade visual |

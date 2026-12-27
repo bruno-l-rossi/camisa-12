@@ -1,0 +1,13 @@
+{
+  // Vigia dos gols (Cloudflare Worker). Não tem endereço público: só o site fala com ele.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "camisa-12-avisos",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "VIGIA", "class_name": "Vigia" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vigia"] }],
+  "triggers": { "crons": ["7 * * * *"] },
+  "observability": { "enabled": true }
+}

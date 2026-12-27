@@ -1,11 +1,8 @@
 {
+  // Site (Cloudflare Pages). Publica sozinho a cada envio pra main no GitHub.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "camisa-12",
-  "main": "servidor/index.js",
+  "pages_build_output_dir": "./app",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./app", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "VIGIA", "class_name": "Vigia" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vigia"] }],
-  "triggers": { "crons": ["7 * * * *"] },
-  "observability": { "enabled": true }
+  "services": [{ "binding": "AVISOS", "service": "camisa-12-avisos" }]
 }
