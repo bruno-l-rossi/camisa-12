@@ -1,0 +1,58 @@
+# Detalhes técnicos
+
+[Voltar pro README](../README.md)
+
+## Por baixo
+O app é HTML, CSS e JavaScript puros, e busca os dados direto na ESPN. O aviso de gol é um serviço pequeno no Cloudflare: olha o placar a cada 15 s com bola rolando e dorme até o próximo jogo.
+
+Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A chave que assina os avisos nasce dentro do Cloudflare e não está neste repositório.
+
+| Arquivo | Função |
+|---|---|
+| `app/app.js` | Telas, navegação e ritmo de atualização |
+| `app/dados.js` | Busca, cache e contas |
+| `app/avisos.js`, `app/sw.js` | Ligar o aviso e mostrar a notificação |
+| `app/nomes.js` | Nomes curtos dos times |
+| `servidor/` | Vigia dos gols e envio dos avisos |
+| `functions/api/` | Liga o site ao vigia |
+| `testes/` | Testes do aviso: `npm run teste` |
+| `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
+| [`DESIGN.md`](../DESIGN.md) | Identidade visual |
+| `mockups.html` | As 3 opções de visual do começo |
+
+Atualiza a cada 15 s com bola rolando e a cada 60 s fora disso. Isso vale com o app aberto; o aviso de gol funciona com ele fechado.
+
+Sem sinal, o app abre com a última versão e os últimos dados que baixou.
+
+## Como abrir no computador
+Precisa do Node. Na pasta do projeto, em 2 abas do terminal:
+
+    npm install
+    npm run dev:avisos
+    npm run dev
+
+Depois abra http://localhost:8787. Só abre neste computador.
+
+## Como publicar
+São 2 partes, as duas no plano grátis do Cloudflare:
+
+- **Site (Cloudflare Pages):** ligado a este repositório. Todo envio pra `main` publica sozinho.
+- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando algo em `servidor/` mudar:
+
+      npx wrangler login
+      npm run publicar:avisos
+
+Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
+
+## Limites
+- O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
+- A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.
+- Não tem nota de jogador: a do SofaScore é cálculo próprio deles.
+- Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
+- `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.
+- `nomes.js` tem os nomes curtos dos 20 times desta temporada. Os que subirem aparecem com o nome da ESPN.
+- No iPhone, cada gol vira um aviso novo na lista: o sistema ainda não troca o anterior. No Android, o novo substitui o antigo.
+- O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.
+- O aviso depende de a fonte publicar o gol, então chega alguns segundos depois do lance.
+- Silenciar vale pro aparelho em que você tocou. Avisos de outros apps continuam chegando.
+- Se você silenciar sem sinal, um gol daquele jogo ainda pode gerar um aviso neutro, sem placar.
