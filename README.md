@@ -15,7 +15,8 @@ Depois abra pelo ícone e toque em **Ligar** no cartão Avisos. Chega um aviso d
 
 ## O que dá pra fazer
 
-- **Acompanhar a rodada:** todos os jogos por horário, com setas pra rodada anterior e a próxima.
+- **Ver o jogo da vez:** o topo mostra o placar com bola rolando, o resultado depois e, a partir de 24 horas antes, o próximo jogo.
+- **Acompanhar a rodada:** na aba da rodada, todos os jogos por horário, com setas pra anterior e a próxima.
 - **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
 - **Receber avisos:** cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".

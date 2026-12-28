@@ -3,6 +3,7 @@ import * as A from './avisos.js';
 import { FOTOS } from './fotos.js';
 import { linhas, oficiais, curto, entrou } from './campo.js';
 import { comAnulados } from './lances.js';
+import { destaque } from './destaque.js';
 const { CHE } = D, $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -31,7 +32,7 @@ const topo = (t, p = '', v = false) => `<header class="topo curto">${v ? volta()
 const volta = () => `<button class="volta" data-volta aria-label="Voltar">${I.esq}</button>`;
 const abas = (op, at, k, ch = true) => `<div class="abas ${ch ? 'cheia' : ''}" role="group">${op.map(([v, n]) => `<button data-${k}="${v}" aria-pressed="${v === at}">${n}</button>`).join('')}</div>`;
 
-let rod = null, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [];
+let rod = null, ini = 'time', tudo = {}, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [];
 
 /* ---------- início ---------- */
 const status = j => D.parado(j) ? D.rotulo(j.st) : j.s === 'in' ? `<span class="on">${h(min(j.r, j.st))}</span>` : null;
@@ -41,36 +42,56 @@ function linha(j) {
 <span class="ts"><span class="${g(j.gh, j.ga)}">${esc(j.h.id, 22)}${h(j.h.n)}</span><span class="${g(j.ga, j.gh)}">${esc(j.a.id, 22)}${h(j.a.n)}</span></span>
 <span class="gs ${j.s === 'in' && !m ? 'on' : ''}">${m ? `<span class="mu">${I.mudo}<span class="sr">Jogo silenciado</span></span>` : p ? '' : `<div class="${g(j.gh, j.ga)}">${j.gh}</div><div class="${g(j.ga, j.gh)}">${j.ga}</div>`}</span></a>`;
 }
-function destaque() {
-  const agora = Date.now(), v = D.semPista(chel).filter(j => !D.parado(j));
-  return v.find(j => j.s === 'in') || v.findLast(j => j.ok && agora - Date.parse(j.d) < 6 * 36e5) || v.find(j => pre(j) && Date.parse(j.d) > agora - 3 * 36e5) || v.findLast(j => j.ok);
-}
 function posicao() {
   const c = tab.find(t => t.id === CHE); if (!c) return '';
   const alvo = c.pos === 1 ? tab[1] : c.pos <= 4 ? tab[0] : tab[3], d = Math.abs(alvo.pt - c.pt), pts = n => `${n} ponto${n === 1 ? '' : 's'}`;
   const f = c.pos === 1 ? `${d ? pts(d) + ' à frente' : 'Empatado em pontos'} do ${h(alvo.n)}, o 2º.` : d ? `A ${pts(d)} do ${h(alvo.n)}, o ${ord(alvo.pos)}.` : `Mesmos pontos do ${h(alvo.n)}, o ${ord(alvo.pos)}.`;
   return `<a class="pos" href="#/tabela"><b>${ord(c.pos)}</b><span>${pts(c.pt)} em ${c.j} jogos.<br>${f}</span></a>`;
 }
+// 1 linha por jogo do time: dia, adversário e a hora ou o placar.
+function linhaTime(x) {
+  const c = x.h.id === CHE, o = c ? x.a : x.h, [p, q] = c ? [x.gh, x.ga] : [x.ga, x.gh], pn = !pre(x) && x.pen ? `, pênaltis ${h(c ? x.pen : x.pen.split('-').reverse().join('-'))}` : '';
+  return `<a class="lj" href="#/jogo/${x.id}"><span class="qd">${sem(x.d)}<br>${dia(x.d)}</span>${esc(o.id, 30)}<span><b>${h(o.n)}</b><small>${c ? 'Casa' : 'Fora'}, ${h(comp(x.lg))}${pn}${pre(x) && D.mudo(x.id) ? ', silenciado' : ''}</small></span>${pre(x) ? `<b class="v">${x.tv ? hora(x.d) : 'A definir'}</b>` : `<span class="v"><b>${p}-${q}</b>${forma([p > q ? 'V' : p === q ? 'E' : 'D'])}</span>`}</a>`;
+}
+const blocoTime = (t, k, v, dica = '') => v.length ? `<div class="tit"><h2>${t}</h2>${v.length > 3 ? `<button data-tudo="${k}" aria-expanded="${!!tudo[k]}">${tudo[k] ? 'Ver menos' : `Ver os ${v.length}`}<span class="sr"> em ${t}</span></button>` : ''}</div>${dica}${(tudo[k] ? v : v.slice(0, 3)).map(linhaTime).join('')}` : '';
+const sino = () => A.estado ? `<button class="sino" data-sino aria-label="Avisos ${A.estado === 'ligado' ? 'ligados' : 'desligados'}">${A.estado === 'ligado' ? I.sino : I.mudo}</button>` : '';
+function topoJogo(j) {
+  const m = D.mudo(j.id), lado = t => `<span class="dt"><i>${esc(t.id, 46)}</i>${h(t.n)}</span>`, onde = j.h.id === CHE ? 'em casa' : 'fora de casa';
+  const sil = !m && !j.ok && Date.parse(j.d) - Date.now() <= 864e5, hr = m || pre(j);
+  return `<div class="topo baixo">${sino()}<h1 class="sr">${h(j.h.n)} x ${h(j.a.n)}</h1><a class="cap" href="#/jogo/${j.id}"><p>${!m && j.s === 'in' ? `<span class="vivo">${h(min(j.r, j.st))}</span>` : `${pre(j) ? 'Próximo' : 'Último'}: ${quando(j.d).toLowerCase()}, ${m ? 'silenciado' : onde}${pre(j) && !j.tv ? ', horário a definir' : ''}`}</p>
+<div class="duelo">${lado(j.h)}<b class="${hr ? 'h' : ''}">${hr ? (j.tv ? hora(j.d) : 'x') : `${j.gh}-${j.ga}`}</b>${lado(j.a)}</div>${j.pen && !hr ? `<p class="pn">Pênaltis: ${h(j.pen)}</p>` : ''}</a>${sil ? `<button class="pil" data-mudo="${h(j.id)}">${I.mudo}Silenciar este jogo</button>` : ''}</div>`;
+}
 function inicio() {
-  const j = destaque(), rs = D.rodadas(), ks = Object.keys(rs).map(Number).sort((a, b) => a - b), at = D.rodadaAtual(rs);
+  const v0 = D.semPista(chel).filter(j => !D.parado(j)), j = destaque(v0, D.mudo), rs = D.rodadas(), ks = Object.keys(rs).map(Number).sort((a, b) => a - b), at = D.rodadaAtual(rs);
   if (!ks.length) return topo('Camisa 12') + `<div class="folha">${falhou ? erro : busca}</div>`;
-  const r = rod && rs[rod] ? rod : at, v = rs[r], i = ks.indexOf(r);
-  const d0 = v[0].d, d1 = v.at(-1).d, mes = fmt({ month: 'long' }), per = chave(d0) === chave(d1) ? ext(d0) : `${mes(d0) === mes(d1) ? fmt({ day: 'numeric' })(d0) : ext(d0)} a ${ext(d1)}`;
-  const prox = D.semPista(chel).filter(x => pre(x) && !D.parado(x) && x.id !== j?.id && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6);
-  const casa = j && j.h.id === CHE, m = j && D.mudo(j.id), res = chel.filter(x => x.ok && !D.parado(x) && !D.mudo(x.id)).reverse();
-  const sil = j && !m && !j.ok && Date.parse(j.d) - Date.now() < 864e5;
-  return `${j ? `<div class="topo"><a class="cap" href="#/jogo/${j.id}"><p>${m ? `${quando(j.d)}, jogo silenciado` : j.s === 'in' ? `<span class="vivo">${h(min(j.r, j.st))}</span>` : `${j.ok ? 'Encerrado, ' : ''}${j.ok ? quando(j.d).toLowerCase() : quando(j.d)}${j.ok || j.tv ? '' : ', horário a definir'}, ${casa ? 'em casa' : 'fora de casa'}`}</p>
-<h1>${h(j.h.n)}<br><small>x</small> ${h(j.a.n)}</h1><div class="duelo"><span>${esc(j.h.id, 62)}</span><b class="${m || pre(j) ? 'h' : ''}">${m || pre(j) ? (j.tv ? hora(j.d) : 'x') : `${j.gh}-${j.ga}`}</b><span>${esc(j.a.id, 62)}</span></div>${j.pen && !m ? `<p style="margin-top:10px">Pênaltis: ${h(j.pen)}</p>` : ''}</a>${sil ? `<button class="pil" data-mudo="${h(j.id)}">${I.mudo}Silenciar este jogo</button>` : ''}</div>` : topo('Camisa 12')}
-<div class="folha">${posicao()}${A.estado === 'ligado' ? '' : avisos()}${prox.length ? `<h2>Próximos do Chelsea</h2><div class="prox">${prox.map(x => { const o = x.h.id === CHE ? x.a : x.h; return `<a href="#/jogo/${x.id}">${esc(o.id, 38)}<b>${h(o.n)}</b>${sem(x.d)} ${dia(x.d)}, ${x.tv ? hora(x.d) : 'a definir'}<br>${x.h.id === CHE ? 'Casa' : 'Fora'}<small>${h(comp(x.lg))}</small></a>`; }).join('')}</div>` : ''}
-<div class="rod"><button class="seta" data-rod="${ks[i - 1] || ''}" ${i ? '' : 'disabled'} aria-label="Rodada anterior">${I.esq}</button><div><h2>${r}ª rodada</h2><p>${per}</p></div><button class="seta" data-rod="${ks[i + 1] || ''}" ${i < ks.length - 1 ? '' : 'disabled'} aria-label="Próxima rodada">${I.dir}</button></div>
-${r !== at ? `<button class="atual" data-rod="${at}">Voltar à rodada atual</button>` : ''}${v.map(linha).join('')}${res.length ? `<div class="vao"></div><h2>Resultados do Chelsea</h2><p class="dica">Gols do Chelsea primeiro</p><div class="prox res">${res.map(x => { const c = x.h.id === CHE, o = c ? x.a : x.h, [p, q] = c ? [x.gh, x.ga] : [x.ga, x.gh], pn = c ? x.pen : x.pen.split('-').reverse().join('-'); return `<a href="#/jogo/${x.id}">${esc(o.id, 38)}<b>${p}-${q} ${forma([p > q ? 'V' : p === q ? 'E' : 'D'])}</b>${pn ? `Pênaltis ${h(pn)}<br>` : ''}${h(o.n)}, ${c ? 'casa' : 'fora'}<br>${sem(x.d)} ${dia(x.d)}<small>${h(comp(x.lg))}</small></a>`; }).join('')}</div>` : ''}${A.estado === 'ligado' ? `<div class="vao"></div>${avisos()}` : ''}
+  const vivos = rs[at].filter(x => x.s === 'in' && !D.mudo(x.id)).length, bt = (k, t) => `<button data-ini="${k}" aria-pressed="${ini === k}">${t}</button>`;
+  return `${j ? topoJogo(j) : `<header class="topo curto">${sino()}<h1>Camisa 12</h1></header>`}
+<div class="folha"><div class="abas cheia" role="group">${bt('time', h(D.nomeId(CHE)))}${bt('rodada', `${at}ª rodada${vivos ? `<em>${vivos}<span> ao vivo</span></em>` : ''}`)}</div>${ini === 'time' ? inicioTime(v0) : inicioRodada(rs, ks, at)}
 <p class="nota">Horário de Brasília. Atualizado às ${D.atualizado ? hora(D.atualizado) : '--:--'}.</p></div>`;
 }
+// Os próximos incluem o jogo do topo, e os resultados também.
+function inicioTime(v) {
+  const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = chel.filter(x => x.ok && !D.parado(x) && !D.mudo(x.id)).reverse();
+  return `${posicao()}${A.estado === 'ligado' ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.nomeId(CHE))} primeiro</p>`)}`;
+}
+function inicioRodada(rs, ks, at) {
+  const r = rod && rs[rod] ? rod : at, v = rs[r], i = ks.indexOf(r);
+  const d0 = v[0].d, d1 = v.at(-1).d, mes = fmt({ month: 'long' }), per = chave(d0) === chave(d1) ? ext(d0) : `${mes(d0) === mes(d1) ? fmt({ day: 'numeric' })(d0) : ext(d0)} a ${ext(d1)}`;
+  return `<div class="rod"><button class="seta" data-rod="${ks[i - 1] || ''}" ${i ? '' : 'disabled'} aria-label="Rodada anterior">${I.esq}</button><div><h2>${r}ª rodada</h2><p>${per}</p></div><button class="seta" data-rod="${ks[i + 1] || ''}" ${i < ks.length - 1 ? '' : 'disabled'} aria-label="Próxima rodada">${I.dir}</button></div>
+${r !== at ? `<button class="atual" data-rod="${at}">Voltar à rodada atual</button>` : ''}${v.map(linha).join('')}`;
+}
 
-// Cartão de avisos. Some quando o endereço não tem o serviço de avisos.
+// Cartão de avisos, só pra quem ainda não ligou. Some quando o endereço não tem o serviço de avisos.
+const textoAvisos = () => ({ desligado: ['Avisos', 'Cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea.', 'ligar', 'Ligar'], ligado: ['Avisos ligados', 'Jogo silenciado fica de fora.', 'desligar', 'Desligar'], instalar: ['Avisos', 'No iPhone, primeiro coloque o app na Tela de Início: Compartilhar, Adicionar à Tela de Início. Depois abra por lá.'], bloqueado: ['Avisos bloqueados', 'Libere as notificações deste app nos ajustes do celular.'] })[A.estado];
 function avisos() {
-  const t = { desligado: ['Avisos', 'Cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea.', 'ligar', 'Ligar'], ligado: ['Avisos ligados', 'Jogo silenciado fica de fora.', 'desligar', 'Desligar'], instalar: ['Avisos', 'No iPhone, primeiro coloque o app na Tela de Início: Compartilhar, Adicionar à Tela de Início. Depois abra por lá.'], bloqueado: ['Avisos bloqueados', 'Libere as notificações deste app nos ajustes do celular.'] }[A.estado];
-  return t ? `<div class="cx">${A.estado === 'ligado' ? I.sino : I.mudo}<span><b>${t[0]}</b><small>${t[1]}</small></span>${t[2] ? `<button data-aviso="${t[2]}">${t[3]}</button>` : ''}</div>` : '';
+  const t = textoAvisos();
+  return t ? `<div class="cx">${I.mudo}<span><b>${t[0]}</b><small>${t[1]}</small></span>${t[2] ? `<button data-aviso="${t[2]}">${t[3]}</button>` : ''}</div>` : '';
+}
+// O sino do topo abre esta janela. Desligar pede 2 toques, pra não sair sem querer.
+function abreAvisos() {
+  const t = textoAvisos(), f = $('#ficha'); if (!t) return;
+  f.innerHTML = `<h2>${t[0]}</h2><p>${t[1]}</p>${t[2] ? `<button data-aviso="${t[2]}">${t[3]} avisos</button>` : ''}<button class="sec" data-fecha>Fechar</button>`;
+  f.setAttribute('aria-label', 'Avisos'); f.addEventListener('close', () => f.setAttribute('aria-label', 'Números do jogador'), { once: true }); f.showModal();
 }
 const silencio = (id, sim) => sim ? `<div class="cx">${I.mudo}<span><b>Jogo silenciado</b><small>Placar, lances e avisos ficam escondidos quando a bola rolar.</small></span><button data-som="${h(id)}">Reativar</button></div>` : `<div class="cx">${I.mudo}<span><b>Vai ver depois?</b><small>Silencie pra não levar spoiler no app nem nos avisos.</small></span><button data-mudo="${h(id)}">Silenciar</button></div>`;
 
@@ -313,7 +334,7 @@ async function desenha(novo = false) {
   caiu = falhou || x === null; agenda(); if (!caiu) aviso('');
   if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = topo('Camisa 12', '', !!b) + `<div class="folha">${erro}</div>`; }
   if (x === ultimo) return;
-  const ro = ['.rola', '.prox', '.abas:not(.cheia)'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
+  const ro = ['.rola', '.abas:not(.cheia)'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
   tela.innerHTML = ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; });
 }
 function jogoTab() { const v = D.semPista(chel).filter(j => !D.parado(j)); return (v.find(j => j.s === 'in') || v.findLast(j => j.ok) || v[0])?.id; }
@@ -339,19 +360,20 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if ('volta' in s) { if (passos > 0) history.back(); else location.hash = '#/inicio'; return; }
   if ('fecha' in s) return $('#ficha').close();
+  if ('sino' in s) return abreAvisos();
   if (s.ficha) return abreFicha(s.ficha);
   if (s.addt) return escolheTime();
   if (s.top4) { mudaG(null); return desenha(); }
   if (s.tira) { mudaG(gT.map(t => t === s.tira ? null : t)); return desenha(); }
   if (s.poe) { const v = [...gT], k = v.indexOf(null); if (k >= 0) v[k] = s.poe; mudaG(v); $('#ficha').close(); return desenha(); }
-  if (s.aviso) { b.disabled = true; b.textContent = 'Um instante…'; return A[s.aviso]().then(t => recado(t)).finally(() => { ultimo = ''; desenha(); }); }
+  if (s.aviso) { b.disabled = true; b.textContent = 'Um instante…'; return A[s.aviso]().then(t => { if ($('#ficha').open) $('#ficha').close(); recado(t); }).finally(() => { ultimo = ''; desenha(); }); }
   if (s.mudo || s.som) return troca(s.mudo || s.som, !!s.mudo);
   if (s.revela) { $('#ficha').innerHTML = `<h2>Mostrar o placar?</h2><p>O resultado e os lances aparecem na hora.</p><button data-som="${h(s.revela)}">Mostrar</button><button class="sec" data-fecha>Ainda não vi</button>`; return $('#ficha').showModal(); }
   if (s.tenta) { b.disabled = true; b.textContent = 'Buscando…'; ultimo = ''; return ciclo(); }
   if (s.spoiler) { spoiler = true; return desenha(); }
   if (s.cht) { chT = +s.cht; chSel = null; return desenha(); }
   const foco = Object.entries(s)[0];
-  if (s.rod) rod = +s.rod; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
+  if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
   if (s.cat || s.modo) { // marca o toque na hora e avisa se a rede demorar
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ultimo = '';
     const n = vez + 1; setTimeout(() => { if (n === vez && !ultimo) { tela.querySelectorAll('.rk,.rx,.nota,.vazio,.info,.folha>h2,.folha>h3').forEach(x => x.remove()); $('.folha').insertAdjacentHTML('beforeend', busca); } }, 150);

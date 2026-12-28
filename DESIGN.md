@@ -14,6 +14,10 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 
 ## Regras
 - Celular, 1 mão, olhada de 5 segundos.
+- Início: 1 jogo no topo e 2 abas embaixo, o time e a rodada. 1 linha por jogo, 3 próximos e 3 resultados, o resto em "Ver os N". Nada de carrossel nem cartão por jogo.
+- Jogo do topo: placar com bola rolando; resultado até 24 h antes do jogo seguinte; depois, o próximo. O jogo do topo também aparece na lista.
+- Jogo silenciado sai do topo na hora marcada pra começar.
+- Avisos: sino no canto do topo. Quem ainda não ligou vê também o cartão com o botão Ligar.
 - Chelsea sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
 - Azul na esquerda da tabela: 4 primeiros. Vermelho: rebaixamento.

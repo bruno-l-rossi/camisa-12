@@ -16,12 +16,13 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/fotos.js` | Liga cada jogador à foto dele. Refaça com `npm run fotos` quando a janela de transferências fechar |
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
+| `app/destaque.js` | Escolhe o jogo do topo da tela inicial |
 | `app/lances.js` | Junta os gols anulados aos lances do jogo |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
 | `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz esse arquivo às 9h e às 23h |
 | `functions/api/` | Liga o site ao vigia |
-| `testes/` | Testes do aviso e da escalação: `npm run teste` |
+| `testes/` | Testes do aviso, da escalação e do jogo do topo: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
 | [`DESIGN.md`](../DESIGN.md) | Identidade visual |
 | `mockups.html` | As 3 opções de visual do começo |
