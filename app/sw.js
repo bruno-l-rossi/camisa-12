@@ -4,13 +4,18 @@ const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/chave
 const NUMEROS = /^\/numeros[\w-]*\.json$/;
 // Cada versão do app mora numa pasta própria, e `atual` diz qual vale. Assim nunca se mistura arquivo novo com velho, nem se a conexão cair no meio.
 let nome = '';
+// Durante a publicação, o arquivo que ainda não chegou volta como a página inicial, com cara de certo.
+const errado = (u, r) => u !== '/' && /text\/html/.test(r.headers.get('content-type') || '');
+// E o antigo pode vir junto dos novos. Cada nome que um arquivo importa tem que existir no outro, senão o app abre em branco.
+const encaixa = js => Object.values(js).every(t => [...t.matchAll(/^import \{([^}]*)\} from '\.(\/[\w-]+\.js)'/gm)].every(([, ns, u]) => ns.split(',').every(n => new RegExp(`\\b${n.trim().split(' ')[0]}\\b`).test(js[u] || ''))));
 const guardada = async () => { nome ||= await (await (await caches.open('atual')).match('/atual'))?.text() || ''; return nome ? caches.open(nome) : null; };
 // Baixa tudo até o fim antes de guardar. Imagem e números podem faltar; código, não. Devolve true se trocou uma versão por outra.
 async function confere() {
-  const c = await guardada(), rs = (await Promise.all(ARQUIVOS.map(async u => {
-    try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); const e = r.headers.get('etag') || '', b = await r.arrayBuffer(); return [u, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || '', etag: e } }), !e || (await c?.match(u))?.headers.get('etag') !== e]; }
+  const js = {}, c = await guardada(), rs = (await Promise.all(ARQUIVOS.map(async u => {
+    try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok || errado(u, r)) throw new Error(u + ' ' + r.status); const e = r.headers.get('etag') || '', b = await r.arrayBuffer(); if (/\.js$/.test(u)) js[u] = new TextDecoder().decode(b); return [u, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || '', etag: e } }), !e || (await c?.match(u))?.headers.get('etag') !== e]; }
     catch (x) { if (!/\.(json|png)$/.test(u)) throw x; const v = await c?.match(u); return v ? [u, v, false] : null; }
   }))).filter(Boolean), muda = rs.filter(x => x[2]);
+  if (!encaixa(js)) throw new Error('versões misturadas');
   if (c && muda.every(([u]) => NUMEROS.test(u))) { await Promise.all(muda.map(([u, r]) => c.put(u, r))); return false; }
   const novo = 'app-' + Date.now(), d = await caches.open(novo); await Promise.all(rs.map(([u, r]) => d.put(u, r)));
   await (await caches.open('atual')).put('/atual', new Response(novo)); nome = novo;
@@ -46,7 +51,7 @@ self.addEventListener('fetch', e => {
   const k = e.request.mode === 'navigate' ? '/' : u.pathname, num = NUMEROS.test(k); if (k === '/') e.waitUntil(renova());
   e.respondWith((async () => {
     const c = await guardada(), v = await c?.match(k); if (v && !num) return v;
-    try { const r = await fetch(e.request, v ? { signal: AbortSignal.timeout(3000) } : {}); if (c && num && r.ok) { const b = r.clone(); e.waitUntil(b.arrayBuffer().then(x => c.put(k, new Response(x, { headers: { 'content-type': 'application/json', etag: r.headers.get('etag') || '' } }))).catch(() => {})); } return r; }
+    try { const r = await fetch(e.request, v ? { signal: AbortSignal.timeout(3000) } : {}); if (num && errado(k, r)) throw new Error('página no lugar dos números'); if (c && num && r.ok) { const b = r.clone(); e.waitUntil(b.arrayBuffer().then(x => c.put(k, new Response(x, { headers: { 'content-type': 'application/json', etag: r.headers.get('etag') || '' } }))).catch(() => {})); } return r; }
     catch (x) { if (v) return v; throw x; }
   })());
 });
