@@ -92,6 +92,8 @@ export const copas = () => (time.copas || []).map(l => l.startsWith('eng.') || t
 const perto6 = () => [-6, 0, 6].map(d => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}`; });
 // Baixa as copas deste ano, que dizem qual edição mostrar. Falha de rede não atrapalha: vale o que está no celular.
 export const buscaCopas = () => Promise.allSettled((time.copas || []).map(l => traz(l, perto6())));
+// Copas baixadas inteiras há menos de 12 h: a tela abre com elas, sem esperar a rede.
+export const temCopas = () => (time.copas || []).every(l => { const a = arm(l); return a.jogos.size && Date.now() - a.cheio < 432e5; });
 export async function buscaCopa(l) {
   if (l.includes('@')) return garante(l);
   if (!await traz(l, perto6()) && !todos(l).length) throw new Error('sem dados');
@@ -101,12 +103,13 @@ export async function buscaCopa(l) {
 export const temQuente = l => todos(l).some(quente);
 // A que abre primeiro: o campeonato da vez ou, se ele não começou, o último que o time jogou.
 export function tabelaDaVez() { const v = tabelas(), a = v.filter(l => !l.includes('@')); return a.includes(liga()) ? liga() : a[0] || v.at(-1); }
+const carimba = () => { atualizado = Date.now(); grava('pc:em:' + eu, atualizado); };
 // Temporada inteira: 1 vez a cada 12 h. Fora disso, só os meses em volta de hoje.
 export async function carregaJogos() {
   const hoje = new Date(), chave = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}`, perto = [-6, 0, 6].map(d => chave(new Date(+hoje + d * 864e5)));
   const ok = await Promise.all(time.ligas.map(l => traz(l, perto)));
   if (ok.includes(false)) throw new Error('sem dados');
-  atualizado = Date.now();
+  carimba();
 }
 const diaUS = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(d)).replace(/-/g, '');
 export const quente = j => !parado(j) && !j.ok && (j.s === 'in' || (Date.now() > Date.parse(j.d) - 3e5 && Date.now() < Date.parse(j.d) + 144e5));
@@ -114,7 +117,7 @@ export async function aoVivo() {
   const ps = time.ligas.flatMap(l => [...new Set([...arm(l).jogos.values()].filter(quente).map(j => diaUS(j.d)))].map(d => [l, d]));
   if (!ps.length) return false;
   await Promise.all(ps.map(async ([l, d]) => { guarda(l, (await pega(`${SITE}/${l}/scoreboard?dates=${d}`, 10)).events); salva(l); }));
-  atualizado = Date.now(); return true;
+  carimba(); return true;
 }
 const ordem = v => v.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.h.n.localeCompare(b.h.n));
 export const todos = (l = null) => ordem((l ? [l] : time.ligas).flatMap(x => [...arm(x).jogos.values()]));
@@ -190,7 +193,9 @@ export async function xg(liga, id, casa) {
   const busca = async () => { const s = Object.fromEntries((await pega(u, 30)).splits.categories.flatMap(c => c.stats).map(x => [x.name, x.value])), v = [s.expectedGoals, s.expectedGoalsConceded]; return v.every(Number.isFinite) && v[0] + v[1] > 0 ? v : null; };
   return Promise.race([busca().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
 }
-export const resumo = (id, seg = 12) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
+// Jogo encerrado há horas não muda, e o de outro dia muda pouco: guarda por mais tempo. Perto da bola rolar, 12 s.
+const folga = id => { const j = Object.values(armarios).map(a => a.jogos.get(String(id))).find(Boolean), t = j && Date.now() - Date.parse(j.d); return !j ? 12 : j.ok && t > 6 * 36e5 ? 600 : j.s === 'pre' && t < -3 * 36e5 ? 120 : 12; };
+export const resumo = (id, seg = folga(id)) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
 
 export async function classificacao(l = time.ligas[0]) {
   await garante(l); const of = await oficial(l); if (!escondidos(l).length) return of;
@@ -215,9 +220,16 @@ export function posicoes(l = time.ligas[0], of = []) {
   return out;
 }
 // Cartão de posição dos times brasileiros, com a mesma tabela que abre na aba Tabela.
+// O que ficou no celular na última visita, pra tela abrir sem esperar a rede. Se um jogo do time já começou e ainda está sem fim, o placar guardado estaria errado: devolve null e a tela espera.
+export function guardado() {
+  const v = le(`pc:agenda:${eu}`), em = le('pc:em:' + eu); if (!v?.length || !em) return null; const js = v.map(j => time.ligas.map(l => arm(l).jogos.get(j.id)).find(Boolean) || j);
+  if (js.some(j => !j.ok && !parado(j) && Date.parse(j.d) < Date.now() + 3e5)) return null;
+  const l = time.ligas[0], t = time.completo && !escondidos(l).length && le(`pc:tabela:${l}:${temporada(l)}`) || []; for (const x of t) vistos[x.id] ||= x.n;
+  atualizado = em; return { agenda: js, tab: t, pos: time.completo || escondidos().length ? null : le('pc:pos:' + eu) };
+}
 export async function posicaoBr() {
   const l = tabelaDaVez(), quem = eu; if (escondidos(l).length) return null; // a posição entregaria o jogo silenciado
-  try { const t = (await oficial(l)).find(x => x.id === quem); return t && t.j ? { pos: t.pos, pt: t.pt, j: t.j, l: base(l), ano: temporada(l), fim: l.includes('@') || !todos(l).some(j => !j.ok && !nf(j)) } : null; } catch { return null; }
+  try { const t = (await oficial(l)).find(x => x.id === quem), p = t && t.j ? { pos: t.pos, pt: t.pt, j: t.j, l: base(l), ano: temporada(l), fim: l.includes('@') || !todos(l).some(j => !j.ok && !nf(j)) } : null; grava('pc:pos:' + quem, p); return p; } catch { return null; }
 }
 // Sem sinal, vale a última tabela guardada no celular.
 async function oficial(l) {

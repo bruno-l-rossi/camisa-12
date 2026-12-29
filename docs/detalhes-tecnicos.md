@@ -5,7 +5,7 @@
 ## Por baixo
 O app é HTML, CSS e JavaScript puros, e busca os dados direto na ESPN. O aviso de gol é um serviço pequeno no Cloudflare: olha o placar a cada 15 s com bola rolando e dorme até o próximo jogo.
 
-Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso e os jogos silenciados. A chave que assina os avisos nasce dentro do Cloudflare e não está neste repositório.
+Ele guarda só o endereço de aviso de cada aparelho, os times e campeonatos ligados e os jogos silenciados. A chave que assina os avisos nasce dentro do Cloudflare e não está neste repositório.
 
 | Arquivo | Função |
 |---|---|
@@ -15,6 +15,7 @@ Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso
 | `app/times.js` | Os 3 times, os campeonatos de cada um e os logos. O vigia lê o mesmo arquivo |
 | `app/escolhas.js` | O que a pessoa escolheu neste celular: time, tema e "lembrar" |
 | `app/perguntas.js` | As 3 perguntas da 1ª abertura e as janelas do sino e da engrenagem |
+| `app/gestos.js` | Deslizar pro lado pra trocar de tela |
 | `app/nomes.js` | Nomes curtos dos times |
 | `app/fotos.js` | Liga cada jogador à foto dele. Refaça com `npm run fotos` quando a janela de transferências fechar |
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
@@ -58,7 +59,7 @@ São 2 partes, as duas no plano grátis do Cloudflare:
       npx wrangler login
       npm run publicar:avisos
 
-Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como o time e o tipo de aviso), publique o vigia primeiro e o site depois. Na ordem contrária, o vigia antigo ignora a escolha e a pessoa recebe avisos que não pediu até abrir o app de novo.
+Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como os níveis por campeonato), publique o vigia primeiro e o site depois. Na ordem contrária, o vigia antigo ignora a escolha e a pessoa recebe avisos que não pediu até abrir o app de novo.
 
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
@@ -77,6 +78,9 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - As estatísticas do Paulista contam o mata-mata. A tabela conta só a 1ª fase.
 - Rodada do Brasileirão: a de 2026 vem do site da CBF. A de 2027 saiu da ordem dos jogos, porque a CBF só publicou 2 rodadas até 29/12/2026 (os 20 jogos batem). A tarefa do GitHub confere 4 vezes por dia e troca pela oficial quando os 380 jogos saírem (`node scripts/rodadas-br.mjs cbf`). Time que não casar com a ESPN para o script sem gravar. Ano sem arquivo vai por semana no gráfico.
 - Zona da Libertadores: 5 vagas pelo Brasileirão, e cresce conforme os campeões das copas. Em 2026 fechou em 7. Confira `ZONA` no fim de cada ano.
+- O app abre com a versão guardada no celular e confere a nova por trás (`app/sw.js`). A nova entra quando a pessoa sai do app, ou na abertura seguinte. Cada versão fica numa pasta própria e só vale quando todos os arquivos de código chegaram inteiros. Imagem e números podem faltar.
+- O Início abre com a agenda, a tabela e a posição da última visita, e a busca corrige em seguida. Se um jogo do time começou e ainda está sem resultado guardado, a tela espera a rede (`guardado`, em `app/dados.js`).
+- Com o Início pronto, o app adianta o jogo do time e as copas (estas 1 vez a cada 12 horas). Quem liga a economia de dados fica de fora.
 - Sem internet, abrem Início e Tabela (a do campeonato que a pessoa já viu). O app inteiro é guardado na 1ª visita, pela lista em `app/sw.js`.
 - Empate em pontos nos brasileiros: vitórias, saldo e gols marcados. Se seguir igual, o app usa a ordem da tabela oficial.
 - Regulamento mudou? As faixas da tabela (quantos classificam e quantos caem) ficam em `ZONA`, no `app/app.js`.
@@ -87,10 +91,13 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Copa muda pra edição nova quando o time tem jogo nela ou depois do 1º jogo.
 - Todo ano: trocar o logo do Paulistão em `app/times.js` e refazer `rodadas-br.js`. Sem isso, a rodada sai da ordem dos jogos, e jogo adiado pode cair na rodada errada.
 - Mata-mata do Paulista aparece como Quartas, Semifinal e Final, depois da última rodada. Com um jogo dele silenciado, os confrontos seguintes daqueles 2 times ficam escondidos.
-- O vigia manda até 35 avisos por volta, porque o plano grátis aceita 50 chamadas. O resto da fila sai 1 segundo depois.
+- O vigia manda até 32 avisos por volta, porque o plano grátis aceita 50 chamadas. Jogo que passa da meia-noite de Nova York pede 1 busca a mais, e o lote diminui junto. O resto da fila sai 1 segundo depois.
 - Se houver jogo silenciado no campeonato, o cartão de posição do Palmeiras e do Capivariano some até ele ser reativado.
-- "Campeonato inteiro" são os gols de todos os jogos da Premier League (Chelsea), do Paulista e do Brasileirão (Palmeiras) ou do Paulista (Capivariano), mais escalação e fim de jogo do time. Jogo de copa avisa só o do time.
-- Trocar de time no app troca também o time dos avisos daquele aparelho.
+- Avisos por time e campeonato (`campos` e `padrao`, em `app/times.js`): `todos` são os gols e o fim de todos os jogos, com o placar final, mais a escalação do time; `time` é só o jogo dele; `nada` não avisa. Torneio fora da lista, como a Champions, segue `outros`, que não aceita `todos`.
+- O cartão "Campeonato inteiro" da 1ª abertura liga `todos` na Premier League (Chelsea), no Paulista e no Brasileirão (Palmeiras) ou no Paulista (Capivariano), e `time` nas copas.
+- Quem se inscreveu na versão de 1 time segue com a mesma escolha. Em "Campeonato inteiro", passa a receber também o fim de todas as partidas. O pedido vira o formato novo quando a pessoa abre o app.
+- Jogo entre 2 times ligados: 1 notificação de placar e 1 de escalação pra cada time.
+- Trocar de time no app não mexe nos avisos. Se o time novo nunca foi ligado, um recado leva ao sino.
 - No iPhone, o app da Tela de Início guarda as escolhas separado do Safari, por isso pergunta de novo.
 - A maioria dos rankings de jogadores vem direto da Premier League. Finalizações, passes certos e clean sheets vêm da ESPN, que demora mais pra somar um jogo.
 - Chances perdidas só existe na ficha de cada jogador na ESPN, cerca de 450 pedidos. Por isso vem de um arquivo refeito 4 vezes por dia no GitHub. A tela mostra a data.
@@ -100,7 +107,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Gol anulado aparece na tela do jogo e não toca no celular. O do VAR vem da ESPN, com o autor; se ela não trouxer, vale o registro da Premier League, só com o time. O do árbitro vem da Premier League, que informa quem estava impedido e não quem chutou; por isso o cartão mostra o time. Em copa, só aparece o do VAR.
 - O xG do jogo vem da ESPN. Jogo sem esse dado, como os amistosos, fica sem a linha.
 - A fonte da Premier League também não é oferecida oficialmente a apps de fora.
-- Escalação e fim de jogo avisam só do time escolhido.
+- Escalação avisa só dos times ligados. Fim de jogo avisa em toda partida escolhida.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
 - A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.
 - As fotos ficam no site da Premier League. Jogador sem foto lá, ou recém-chegado, aparece só com o número.
@@ -108,7 +115,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
 - `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.
 - `nomes.js` tem os nomes curtos dos 20 times da Premier League. Os outros aparecem com o nome da ESPN.
-- Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. No do time escolhido entram também a escalação e o fim de jogo. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
+- Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. O fim de jogo entra na mesma notificação, sai 1 vez só e espera a fonte confirmar. No dos times ligados entra também a escalação. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
 - Gol anulado não toca. Se a notificação do jogo estiver na tela, o placar dela se corrige em silêncio; se você já limpou, nada aparece.
 - Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
 - O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.

@@ -30,3 +30,27 @@ test('todo arquivo que o app importa está na lista que abre sem sinal', () => {
   const ler = f => fs.readFileSync(new URL('../app/' + f, import.meta.url), 'utf8'), sw = ler('sw.js'), js = fs.readdirSync(new URL('../app/', import.meta.url)).filter(f => /\.js$/.test(f) && f !== 'sw.js');
   for (const f of [...js, 'app.css', 'numeros-paulista.json', 'numeros-brasileirao.json', 'numeros-copas.json']) assert.ok(sw.includes(`'/${f}'`), f + ' fora da lista do sw.js');
 });
+// Rede e armazenamento de mentira: `site` é o que está no ar.
+function guarda(site) {
+  const ouve = {}, pastas = new Map(), avisos = [], est = { rede: true, pedidos: [] }, self = { location: { origin: 'https://x.dev' }, skipWaiting() {}, clients: { claim: async () => {}, matchAll: async () => [{ postMessage: m => avisos.push(m) }] }, addEventListener: (n, f) => { ouve[n] = f; } };
+  const resp = (u, v) => site.corta === u ? new Response(new ReadableStream({ start: c => { c.enqueue(new TextEncoder().encode('meio')); c.error(new Error('caiu')); } }), { headers: { etag: v } }) : new Response(v, { headers: { etag: v } });
+  const caches = { open: async p => { if (!pastas.has(p)) pastas.set(p, new Map()); const cx = pastas.get(p); return { match: async k => cx.get(k)?.clone(), put: async (k, r) => { const b = await r.arrayBuffer(); cx.set(k, new Response(b, { headers: r.headers })); } }; }, keys: async () => [...pastas.keys()], delete: async p => pastas.delete(p) };
+  const fetch = async x => { const u = typeof x === 'string' ? x : new URL(x.url).pathname; est.pedidos.push(u); if (!est.rede || site.cai === u) throw new Error('sem rede'); return resp(u, site[u] || site.v); };
+  let agora = 1e12; const D = class extends Date { static now() { return agora; } }; vm.runInNewContext(fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), { self, String, URL, caches, fetch, AbortSignal, Date: D, Promise, Error, Response, setTimeout: f => setImmediate(f) });
+  const roda = async (n, e) => { const p = []; let r; ouve[n]({ ...e, waitUntil: x => p.push(x), respondWith: x => { r = x; } }); const t = r && await (await r).text(); await Promise.all(p); return t; };
+  return { est, avisos, pastas, instala: () => roda('install', {}), abre: (u, mode = 'no-cors') => roda('fetch', { request: { url: 'https://x.dev' + u, method: 'GET', mode } }), passa: ms => { agora += ms; } };
+}
+test('abre com a versão guardada, troca por trás e avisa o app; sem sinal, segue com ela', async () => {
+  const site = { v: 'v1' }, g = guarda(site); await g.instala(); assert.equal(g.avisos.length, 0); site.v = 'v2'; g.passa(7e4);
+  assert.equal(await g.abre('/', 'navigate'), 'v1'); assert.deepEqual(g.avisos, ['nova']); assert.equal(await g.abre('/app.js'), 'v2'); g.est.rede = false; g.passa(7e4); assert.equal(await g.abre('/', 'navigate'), 'v2'); assert.equal(await g.abre('/numeros.json'), 'v2');
+});
+test('versão que chegou pela metade não entra', async () => { const site = { v: 'v1' }, g = guarda(site); await g.instala(); site.v = 'v2'; site.cai = '/dados.js'; g.passa(7e4); await g.abre('/', 'navigate'); assert.equal(await g.abre('/app.js'), 'v1'); assert.equal(g.avisos.length, 0); });
+test('números novos vêm da rede, e não contam como versão nova do app', async () => { const site = { v: 'v1' }, g = guarda(site); await g.instala(); site['/numeros.json'] = 'n2'; assert.equal(await g.abre('/numeros.json'), 'n2'); site['/numeros.json'] = 'n3'; g.passa(7e4); await g.abre('/', 'navigate'); assert.equal(g.avisos.length, 0); });
+test('conexão que cai no meio de 1 arquivo: a versão antiga fica inteira', async () => {
+  const site = { v: 'v1' }, g = guarda(site); await g.instala(); site.v = 'v2'; site.corta = '/gestos.js'; g.passa(7e4); await g.abre('/', 'navigate'); assert.equal(g.avisos.length, 0);
+  g.est.rede = false; for (const u of ['/app.js', '/gestos.js', '/dados.js']) assert.equal(await g.abre(u), 'v1'); g.est.rede = true; site.corta = ''; g.passa(7e4); await g.abre('/', 'navigate'); for (const u of ['/app.js', '/gestos.js']) assert.equal(await g.abre(u), 'v2'); assert.deepEqual(g.avisos, ['nova']);
+});
+test('1ª visita: número ou imagem que falha não impede a instalação; código que falha, sim. E a pasta da versão anterior do app sai', async () => {
+  const site = { v: 'v1', cai: '/numeros-copas.json' }, g = guarda(site); g.pastas.set('app', new Map()); g.pastas.set('silenciados', new Map()); await g.instala(); assert.equal(await g.abre('/app.js'), 'v1'); assert.ok(!g.pastas.has('app')); assert.ok(g.pastas.has('silenciados'));
+  await assert.rejects(guarda({ v: 'v1', cai: '/app.js' }).instala());
+});

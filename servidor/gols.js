@@ -1,21 +1,27 @@
 // Lê o placar da fonte, descobre o que mudou e escreve o aviso. Sem rede e sem armazenamento, pra dar pra testar.
 import { nome } from '../app/nomes.js';
 import { linhas, curto } from '../app/campo.js';
-import { TIMES } from '../app/times.js';
+import { TIMES, padrao, nivel, ligado } from '../app/times.js';
 
 const PARADO = /POSTPONED|CANCELED|ABANDONED/, PAUSA = /SUSPENDED|DELAYED/;
 export const CHE = '363';
 const joga = (j, id) => j.h.id === id || j.a.id === id;
-// Time e campeonatos de cada aparelho. Quem se inscreveu antes das opções segue no Chelsea com a Premier League inteira.
-export const time = a => TIMES[a.time] || TIMES.che;
-export const times = aps => [...new Map(aps.map(a => [time(a).id, time(a)])).values()];
+// O que cada aparelho pediu, por time e campeonato. Quem se inscreveu na versão de 1 time segue igual, e quem veio antes dela, no Chelsea com a Premier League inteira.
+export const quer = a => a.quer || (k => ({ [k]: padrao(k, a.modo === 'time' ? 'time' : 'todos') }))(Object.hasOwn(TIMES, a.time || '') ? a.time : 'che');
+const pares = a => Object.entries(quer(a)).filter(([k, v]) => TIMES[k] && ligado(v)).map(([k, v]) => [TIMES[k], v]);
+export const times = aps => [...new Map(aps.flatMap(pares).map(([t]) => [t.id, t])).values()];
+// Campeonatos olhados inteiros: os que alguém pediu com todos os jogos e os principais de quem segue o time. Copa só do time sai pela agenda dele.
+export const ligas = aps => [...new Set(aps.flatMap(pares).flatMap(([t, v]) => Object.keys(v).filter(l => l !== 'outros' && (v[l] === 'todos' || (v[l] === 'time' && t.ligas.includes(l))))))].sort();
+// Times deste jogo que o aparelho segue, com aviso ligado naquele campeonato.
+export const seus = (j, a) => pares(a).filter(([t, v]) => joga(j, t.id) && nivel(v, j.l) !== 'nada').map(([t]) => t.id);
 
 // `l`: campeonato de onde veio o jogo. `so`: só os jogos deste time.
 export function ler(json, l = '', so = '') {
   return (json.events || []).map(e => {
     const c = e.competitions[0], [h, a] = ['home', 'away'].map(l => c.competitors.find(t => t.homeAway === l)), n = t => ({ id: t.team.id, n: nome(t.team), sg: t.team.abbreviation || nome(t.team) });
     const st = c.status.type;
-    return { id: e.id, l, d: Date.parse(e.date), s: PARADO.test(st.name) ? 'post' : PAUSA.test(st.name) ? 'pausa' : st.state, h: n(h), a: n(a), gh: +h.score || 0, ga: +a.score || 0, ok: !!st.completed && !PARADO.test(st.name), pen: h.shootoutScore != null && a.shootoutScore != null ? `${h.shootoutScore}-${a.shootoutScore}` : '',
+    return { id: e.id, l, d: Date.parse(e.date), s: PARADO.test(st.name) ? 'post' : PAUSA.test(st.name) ? 'pausa' : st.state === 'post' && !st.completed ? 'in' : st.state, // acabou, mas a fonte ainda não confirmou: segue olhando
+       h: n(h), a: n(a), gh: +h.score || 0, ga: +a.score || 0, ok: !!st.completed && !PARADO.test(st.name), pen: h.shootoutScore != null && a.shootoutScore != null ? `${h.shootoutScore}-${a.shootoutScore}` : '',
       gols: (c.details || []).filter(d => d.scoringPlay && !d.shootout).map(d => ({ t: d.team?.id, n: d.athletesInvolved?.[0]?.shortName || '', m: d.clock?.displayValue || '', x: d.ownGoal ? 'contra' : d.penaltyKick ? 'pên.' : '' })) };
   }).filter(j => !so || j.h.id === so || j.a.id === so);
 }
@@ -24,13 +30,13 @@ export function ler(json, l = '', so = '') {
 export function compara(antes, jogos) {
   const novos = [], estado = {};
   for (const j of jogos) {
-    const v = antes[j.id], g = { gh: j.gh, ga: j.ga, s: j.s };
+    const v = antes[j.id], g = { gh: j.gh, ga: j.ga, s: j.s, ...((j.ok || v?.f) && { f: 1 }) }; // `f`: o fim já foi avisado, e não se repete se a fonte reabrir o jogo
     if (!v) { estado[j.id] = g; continue; } // 1ª vez que vejo: só anota
     const dif = [j.gh - v.gh, j.ga - v.ga];
     // O placar às vezes muda antes de o autor aparecer. Espera 1 volta por ele.
     if ((dif[0] > 0 || dif[1] > 0) && j.gols.length < j.gh + j.ga && !v.espera) { estado[j.id] = { ...v, espera: 1 }; continue; }
     estado[j.id] = g;
-    if (j.ok && v.s !== 'post') novos.push({ id: j.id, tipo: 'fim' });
+    if (j.ok && v.s !== 'post' && !v.f) novos.push({ id: j.id, tipo: 'fim' });
     dif.forEach((n, i) => {
       const t = i ? j.a : j.h; if (n < 0) novos.push({ id: j.id, tipo: 'anulado', time: t.n }); if (n <= 0) return;
       const seus = j.gols.filter(x => x.t === t.id).slice(-n), falta = j.gols.length < j.gh + j.ga;
@@ -40,10 +46,10 @@ export function compara(antes, jogos) {
   return { novos, estado };
 }
 
-// O que interessa a este aparelho: tudo do time dele e, no campeonato inteiro, só os gols dos outros jogos.
+// O que interessa a este aparelho: tudo dos times dele e, no campeonato com todos os jogos, os gols e o fim de cada um.
 export function filtra(novos, jogos, a) {
-  const t = time(a);
-  return novos.filter(x => { const j = jogos.find(y => y.id === x.id); return joga(j, t.id) || (a.modo !== 'time' && x.tipo !== 'fim' && t.ligas.includes(j.l)); });
+  const ps = pares(a);
+  return novos.filter(x => { const j = jogos.find(y => y.id === x.id); return seus(j, a).length || ps.some(([, v]) => v[j.l] === 'todos'); });
 }
 
 const quem = g => g?.n ? `${g.n} ${g.m}${g.x ? ` (${g.x})` : ''}` : '';
@@ -68,9 +74,10 @@ export function leEscala(resumo, id = CHE) {
   const r = (resumo.rosters || []).find(x => x.team?.id === id), t = (r?.roster || []).filter(p => p.starter); if (t.length !== 11) return null;
   return { f: r.formation || '', t: linhas(r.formation, t).map(l => l.map(curto).join(', ')).join('\n'), b: r.roster.filter(p => !p.starter).map(curto).join(', ') };
 }
-export function montaEscala(e, j, mudos = []) {
-  if (mudos.map(String).includes(j.id)) return null;
-  return { titulo: `${j.h.sg} x ${j.a.sg}${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: 'jogo-' + j.id, ids: [j.id], url: `/#/jogo/${j.id}/escala` };
+// `de`: com os 2 times do jogo seguidos, a escalação de cada um sai em notificação própria, com o nome dele.
+export function montaEscala(e, j, mudos = [], de = '') {
+  if (mudos.map(String).includes(j.id)) return null; const t = de && [j.h, j.a].find(x => x.id === de).n;
+  return { titulo: `${t ? `${t}: ` : ''}${j.h.sg} x ${j.a.sg}${e.f ? ` (${e.f})` : ''}`, texto: [e.t, e.b && `Banco: ${e.b}`].filter(Boolean).join('\n'), tag: `jogo-${j.id}${de && '-' + de}`, ids: [j.id], url: `/#/jogo/${j.id}/escala` };
 }
 
 // `ids`: times seguidos. `feitas`: escalações que já saíram, no formato jogo:time.

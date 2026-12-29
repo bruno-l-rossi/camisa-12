@@ -87,12 +87,18 @@ test('só o time: nada dos outros jogos, e silenciado continua valendo', () => {
 test('aparelho inscrito antes das opções: segue no Chelsea com a Premier League inteira', () => {
   assert.deepEqual(chega({ mudos: [] }), ['2']); assert.deepEqual(times([{}, { time: 'pal' }, { time: 'pal' }]).map(t => t.id), ['363', '2029']);
 });
-test('fim de jogo: só do time acompanhado, mesmo no campeonato inteiro', () => {
+test('fim de jogo: em toda partida do campeonato inteiro, e só do time pra quem pediu só ele', () => {
   const fim = (j, id) => { const js = [{ ...j, s: 'post', ok: true }], { novos } = compara({ [id]: { gh: j.gh, ga: j.ga, s: 'in' } }, js); return a => filtra(novos, js, a).length; };
   const v = fim(L3, 30), o = fim(ingl, 2);
   assert.deepEqual([v({ time: 'pal', modo: 'time' }), v({ time: 'pal', modo: 'todos' }), v({ time: 'cap', modo: 'todos' }), v({ time: 'che', modo: 'todos' })], [1, 1, 1, 0]);
-  assert.deepEqual([o({ time: 'che', modo: 'todos' }), o({ time: 'che', modo: 'time' }), o({}), o({ time: 'pal', modo: 'todos' })], [0, 0, 0, 0]);
+  assert.deepEqual([o({ time: 'che', modo: 'todos' }), o({ time: 'che', modo: 'time' }), o({}), o({ time: 'pal', modo: 'todos' })], [1, 0, 1, 0]);
 });
 test('jogo entre 2 times seguidos: espera a escalação de cada um', () => {
   const M = 6e4, d = Date.UTC(2027, 0, 9, 23, 30), j = { ...L3, s: 'pre', d }, ids = ['2029', '17635']; assert.equal(proxima([j], d - 70 * M, {}, ids, ['30:2029']), d - 69 * M); assert.equal(proxima([j], d - 70 * M, {}, ids, ['30:2029', '30:17635']), d - M);
+});
+test('fim de jogo sai 1 vez só: espera a fonte confirmar e não repete se ela reabrir o jogo', () => {
+  const e = (state, completed) => ler({ events: [{ id: '5', date: '2027-01-02T15:00Z', competitions: [{ status: { type: { state, name: '', completed } }, competitors: ['home', 'away'].map(homeAway => ({ homeAway, score: '0', team: { id: homeAway, shortDisplayName: homeAway } })) }] }] }, 'eng.1');
+  let est = {}; const passa = js => { const r = compara(est, js); est = r.estado; return r.novos.map(x => x.tipo); };
+  assert.deepEqual([passa(e('in', false)), passa(e('post', false)), passa(e('post', true)), passa(e('in', false)), passa(e('post', true))], [[], [], ['fim'], [], []]);
+  assert.deepEqual(compara({ 5: { gh: 0, ga: 0, s: 'post' } }, e('post', true)).novos, []); // jogo já encerrado na versão anterior do vigia
 });

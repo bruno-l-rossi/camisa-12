@@ -1,7 +1,26 @@
 // Recebe o aviso e abre o jogo no toque. Antes de mostrar, confere os jogos silenciados neste aparelho.
 // O app inteiro já fica guardado na 1ª visita, pra abrir sem sinal depois. Arquivo novo em app/ entra nesta lista (o teste cobra).
-const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/chave.js', '/chaves.js', '/dados.js', '/destaque.js', '/escolhas.js', '/fotos.js', '/lances.js', '/mata.js', '/nomes.js', '/perguntas.js', '/rodadas.js', '/rodadas-br.js', '/times.js', '/manifest.webmanifest', '/icone-2-180.png', '/logos/17635.png', '/numeros.json', '/numeros-paulista.json', '/numeros-brasileirao.json', '/numeros-copas.json'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open('app').then(c => Promise.allSettled(ARQUIVOS.map(async u => { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); })))); });
+const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/chave.js', '/chaves.js', '/dados.js', '/destaque.js', '/escolhas.js', '/fotos.js', '/gestos.js', '/lances.js', '/mata.js', '/nomes.js', '/perguntas.js', '/rodadas.js', '/rodadas-br.js', '/times.js', '/manifest.webmanifest', '/icone-2-180.png', '/logos/17635.png', '/numeros.json', '/numeros-paulista.json', '/numeros-brasileirao.json', '/numeros-copas.json'];
+const NUMEROS = /^\/numeros[\w-]*\.json$/;
+// Cada versão do app mora numa pasta própria, e `atual` diz qual vale. Assim nunca se mistura arquivo novo com velho, nem se a conexão cair no meio.
+let nome = '';
+const guardada = async () => { nome ||= await (await (await caches.open('atual')).match('/atual'))?.text() || ''; return nome ? caches.open(nome) : null; };
+// Baixa tudo até o fim antes de guardar. Imagem e números podem faltar; código, não. Devolve true se trocou uma versão por outra.
+async function confere() {
+  const c = await guardada(), rs = (await Promise.all(ARQUIVOS.map(async u => {
+    try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); const e = r.headers.get('etag') || '', b = await r.arrayBuffer(); return [u, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || '', etag: e } }), !e || (await c?.match(u))?.headers.get('etag') !== e]; }
+    catch (x) { if (!/\.(json|png)$/.test(u)) throw x; const v = await c?.match(u); return v ? [u, v, false] : null; }
+  }))).filter(Boolean), muda = rs.filter(x => x[2]);
+  if (c && muda.every(([u]) => NUMEROS.test(u))) { await Promise.all(muda.map(([u, r]) => c.put(u, r))); return false; }
+  const novo = 'app-' + Date.now(), d = await caches.open(novo); await Promise.all(rs.map(([u, r]) => d.put(u, r)));
+  await (await caches.open('atual')).put('/atual', new Response(novo)); nome = novo;
+  for (const k of await caches.keys()) if (/^app(-|$)/.test(k) && k !== novo) await caches.delete(k);
+  return !!c;
+}
+const avisa = async () => { for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('nova'); };
+let olhou = 0; // 1 conferida por minuto basta. Espera 3 s: a tela que está abrindo termina de ler a versão dela
+const renova = async () => { if (Date.now() - olhou < 6e4) return; olhou = Date.now(); try { await new Promise(f => setTimeout(f, 3000)); if (await confere()) await avisa(); } catch { olhou = 0; /* sem sinal: segue com a guardada */ } };
+self.addEventListener('install', e => { self.skipWaiting(); olhou = Date.now(); e.waitUntil(confere().then(async m => { if (m) await avisa(); })); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { /* aviso sem texto */ }
@@ -18,12 +37,16 @@ self.addEventListener('notificationclick', e => {
   e.notification.close(); const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async cs => { const c = cs[0]; if (c) { await c.focus(); try { return await c.navigate(url); } catch { /* cai pra abrir */ } } return self.clients.openWindow(url); }));
 });
-// Abre sem sinal com a última versão baixada. Com sinal, busca sempre a mais nova.
+// O app abre na hora com a versão guardada, com ou sem sinal, e confere a nova por trás. Ela entra na abertura seguinte.
+// Os números dos jogadores vêm da rede; se ela não responder em 3 s, valem os guardados, e a tela diz de quando são.
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/api/')) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET') return;
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(caches.open('fontes').then(async c => { const v = await c.match(e.request); if (v) return v; const r = await fetch(e.request); if (r.ok) e.waitUntil(c.put(e.request, r.clone())); return r; }));
+  if (u.origin !== self.location.origin || u.pathname.startsWith('/api/')) return;
+  const k = e.request.mode === 'navigate' ? '/' : u.pathname, num = NUMEROS.test(k); if (k === '/') e.waitUntil(renova());
   e.respondWith((async () => {
-    const c = await caches.open('app');
-    try { const r = await fetch(e.request, { signal: AbortSignal.timeout(6000) }); if (r.ok) e.waitUntil(c.put(u.pathname, r.clone())); return r; }
-    catch (x) { const v = await c.match(e.request.mode === 'navigate' ? '/' : u.pathname); if (v) return v; throw x; }
+    const c = await guardada(), v = await c?.match(k); if (v && !num) return v;
+    try { const r = await fetch(e.request, v ? { signal: AbortSignal.timeout(3000) } : {}); if (c && num && r.ok) { const b = r.clone(); e.waitUntil(b.arrayBuffer().then(x => c.put(k, new Response(x, { headers: { 'content-type': 'application/json', etag: r.headers.get('etag') || '' } }))).catch(() => {})); } return r; }
+    catch (x) { if (v) return v; throw x; }
   })());
 });

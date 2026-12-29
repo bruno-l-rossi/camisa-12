@@ -19,7 +19,8 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Ver o jogo da vez:** o topo mostra o placar com bola rolando e o resultado depois. O próximo jogo entra 24 horas antes, ou quando o resultado faz 7 dias.
 - **Acompanhar a rodada:** na aba da rodada, todos os jogos por horário, com setas pra anterior e a próxima.
 - **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
-- **Receber avisos:** só do seu time (escalação, gols e fim de jogo), do campeonato inteiro ou nenhum. Dá pra mudar no sino. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
+- **Receber avisos:** de 1 ou mais times, com uma escolha por campeonato: todos os jogos, só os do time ou nada. Exemplo: a Premier League inteira, só o Chelsea na FA Cup e só os jogos do Palmeiras. Chegam os gols e o placar final de cada partida escolhida, e a escalação do seu time. Fica no sino, com o seu time em primeiro. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
+- **Trocar de tela com o dedo:** deslize pro lado pra ir do Início ao time, à Tabela e às Estatísticas. Tocar na aba aberta volta pro topo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
 
 - **Ver a tabela** do campeonato do seu time: geral, em casa e fora. A troca de campeonato fica no topo da tela.
@@ -58,9 +59,9 @@ No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem
 
 **De quanto em quanto tempo atualiza?** A cada 15 segundos com bola rolando.
 
-**Meus dados ficam seguros?** O app não pede nome, email nem senha. Se você ligar o aviso, o servidor guarda só o endereço de notificação do aparelho, o time, o tipo de aviso e os jogos silenciados. Desligar apaga tudo.
+**Meus dados ficam seguros?** O app não pede nome, email nem senha. Se você ligar o aviso, o servidor guarda só o endereço de notificação do aparelho, os times e campeonatos que você ligou e os jogos silenciados. Desligar apaga tudo.
 
-**Como atualizo?** Feche o app e abra de novo, com internet. Não precisa reinstalar.
+**Como atualizo?** Sozinho. Com internet, o app baixa a versão nova enquanto você usa e troca quando você sai dele. Não precisa reinstalar.
 
 **Achei um problema.** [Conte aqui](https://github.com/bruno-l-rossi/camisa-12/issues/new).
 

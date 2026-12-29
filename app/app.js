@@ -9,6 +9,7 @@ import * as E from './escolhas.js';
 import * as P from './perguntas.js';
 import * as M from './mata.js';
 import { nomeFase } from './chave.js';
+import { deslize } from './gestos.js';
 const $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -66,7 +67,7 @@ function linhaTime(x) {
 }
 const blocoTime = (t, k, v, dica = '') => v.length ? `<div class="tit"><h2>${t}</h2>${v.length > 3 ? `<button data-tudo="${k}" aria-expanded="${!!tudo[k]}">${tudo[k] ? 'Ver menos' : `Ver os ${v.length}`}<span class="sr"> em ${t}</span></button>` : ''}</div>${dica}${(tudo[k] ? v : v.slice(0, 3)).map(linhaTime).join('')}` : '';
 // Sino e engrenagem. O sino some quando o endereço ou o navegador não tem aviso.
-const cantos = () => `${A.estado ? `<button class="sino" data-janela="avisos" aria-label="Avisos: ${h(P.rotuloAvisos(E.time || 'che', A.vale()))}">${A.vale() === 'nada' ? I.mudo : I.sino}</button>` : ''}<button class="sino tt" data-janela="conf" aria-label="Configurações">${I.conf}</button>`;
+const cantos = () => `${A.sino() ? `<button class="sino" data-janela="avisos" aria-label="Avisos: ${h(P.rotuloAvisos(A.times()))}">${A.aceso() ? I.sino : I.mudo}</button>` : ''}<button class="sino tt" data-janela="conf" aria-label="Configurações">${I.conf}</button>`;
 function topoJogo(j) {
   const m = D.mudo(j.id), lado = t => `<span class="dt"><i>${esc(t.id, 46)}</i>${h(t.n)}</span>`, onde = j.h.id === D.eu ? 'em casa' : 'fora de casa';
   const sil = !m && !j.ok && Date.parse(j.d) - Date.now() <= 864e5, hr = m || pre(j);
@@ -77,15 +78,17 @@ function inicio() {
   const v0 = D.semPista(chel).filter(j => !D.parado(j)), j = destaque(v0, D.mudo), rs = D.rodadas(), ks = Object.keys(rs).map(Number).sort((a, b) => a - b), at = D.rodadaAtual(rs);
   const vazia = !ks.length; // a tabela do ano seguinte ainda não saiu: mostra a agenda do time assim mesmo
   if (vazia && !(D.atualizado && chel.length)) return `<header class="topo curto">${cantos()}<h1>Camisa 12</h1></header><div class="folha">${falhou ? erro : busca}</div>`;
-  const vivos = (rs[at] || []).filter(x => x.s === 'in' && !D.mudo(x.id)).length, bt = (k, t) => `<button data-ini="${k}" aria-pressed="${ini === k}">${t}</button>`;
+  const velho = !falhou && Date.now() - D.atualizado > 12e4; // placar guardado de jogo rolando não aparece: espera o de agora
+  const vivos = velho ? 0 : (rs[at] || []).filter(x => x.s === 'in' && !D.mudo(x.id)).length, bt = (k, t) => `<button data-ini="${k}" aria-pressed="${ini === k}">${t}</button>`;
   return `${j ? topoJogo(j) : `<header class="topo curto">${cantos()}<h1>Camisa 12</h1></header>`}
-<div class="folha"><div class="abas cheia" role="group">${bt('time', h(D.time.n))}${bt('rodada', `${vazia ? 'Rodada' : D.nomeRodada(at)}${vivos ? `<em>${vivos}<span> ao vivo</span></em>` : ''}`)}</div>${ini === 'time' ? inicioTime(v0) : vazia ? `<p class="vazio">A tabela de ${D.temporada(D.liga())} do campeonato ainda não saiu.</p>` : inicioRodada(rs, ks, at)}
-<p class="nota">Horário de Brasília. Atualizado às ${D.atualizado ? hora(D.atualizado) : '--:--'}.</p></div>`;
+<div class="folha"><div class="abas cheia" role="group">${bt('time', h(D.time.n))}${bt('rodada', `${vazia ? 'Rodada' : D.nomeRodada(at)}${vivos ? `<em>${vivos}<span> ao vivo</span></em>` : ''}`)}</div>${ini === 'time' ? inicioTime(v0) : vazia ? `<p class="vazio">A tabela de ${D.temporada(D.liga())} do campeonato ainda não saiu.</p>` : velho && rs[rod && rs[rod] ? rod : at].some(D.quente) ? busca : inicioRodada(rs, ks, at)}
+<p class="nota">Horário de Brasília. Atualizado ${!D.atualizado ? 'às --:--' : chave(D.atualizado) === chave(Date.now()) ? `às ${hora(D.atualizado)}` : `em ${dia(D.atualizado)}, ${hora(D.atualizado)}`}.</p></div>`;
 }
 // Os próximos incluem o jogo do topo, e os resultados também.
 function inicioTime(v) {
+  if (!chel.length) return falhou ? erro : busca; // a agenda chega depois da rodada
   const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = v.filter(x => x.ok && !D.mudo(x.id)).reverse().slice(0, D.time.completo ? 99 : 20);
-  return `${posicao()}${A.estado === 'ligado' || A.modo === 'nada' ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
+  return `${posicao()}${A.estado === 'ligado' || A.recusou() ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
 }
 function inicioRodada(rs, ks, at) {
   const r = rod && rs[rod] ? rod : at, v = rs[r], i = ks.indexOf(r);
@@ -104,7 +107,7 @@ function avisos() {
 /* ---------- time, avisos e tema ---------- */
 // 1ª abertura: 3 perguntas, 1 por tela. Depois, só o time, e só pra quem desligou o "lembrar".
 const etapas = () => E.feito ? ['time'] : ['time', ...(A.pode() ? ['avisos'] : []), 'tema'];
-let passo = !E.feito ? E.time ? 'avisos' : 'time' : E.lembra ? '' : 'time', era = 0, pedindo = null;
+let passo = !E.feito ? E.time ? 'avisos' : 'time' : E.lembra ? '' : 'time', era = 0, detalhe = false, avAberto = null, avDiz = '';
 if (passo && !etapas().includes(passo)) passo = 'tema';
 D.escolheTime(E.time);
 // Quem chega pelo toque num aviso vê o jogo primeiro.
@@ -115,27 +118,31 @@ function cores() {
   document.body.toggleAttribute('data-esc', perguntando()); $('meta[name=theme-color]').content = getComputedStyle(R).getPropertyValue(perguntando() ? '--folha' : '--topo').trim();
 }
 escuro.addEventListener('change', cores);
-const agoraE = avisos => ({ passo, time: E.time, tema: E.tema, lembra: E.lembra, feito: E.feito, etapas: etapas(), avisos, iphone: A.estado === 'instalar' }), util = () => ({ esc, I });
+const agoraE = () => ({ passo, time: E.time, tema: E.tema, lembra: E.lembra, feito: E.feito, etapas: etapas(), avisos: E.time ? A.modoDe(E.time) : '', nivel: A.nivelDe, aberto: avAberto, detalhe, iphone: A.estado === 'instalar' }), util = () => ({ esc, I });
 function vai(p) {
   passo = p; if (!p && !E.feito) E.termina();
   desenha(true).then(() => { scrollTo(0, 0); (perguntando() ? $('.esco h1') : $('.topo .tt'))?.focus({ preventScroll: true }); }); ciclo();
 }
 function poeTime(k) {
   const muda = k !== E.time || !chel.length; E.poeTime(k); D.escolheTime(k); if (!muda) return;
-  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = '';
-  if (A.estado === 'ligado') A.sincroniza();
+  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = ''; detalhe = false; abreGuardado();
 }
+// Mostra na hora o que ficou no celular; a busca vem por trás e corrige.
+function abreGuardado() { const g = E.time && D.guardado(); if (g) { chel = g.agenda; tab = g.tab; posBr = g.pos; } }
 // Janelas que sobem de baixo: sino e engrenagem.
 let qual = '';
 function janela(k) {
-  const j = $('#janela'); qual = k; j.innerHTML = k === 'conf' ? P.janelaConf(agoraE(), util()) : P.janelaAvisos(agoraE(pedindo || A.vale()), IMPEDE[A.estado]);
-  j.setAttribute('aria-label', k === 'conf' ? 'Configurações' : 'Avisos'); if (!j.open) { j.showModal(); (j.querySelector('[aria-pressed=true]') || j.querySelector('button')).focus({ preventScroll: true }); }
+  const j = $('#janela'), y = j.scrollTop; if (!j.open) { avAberto = null; avDiz = ''; } qual = k; j.innerHTML = k === 'conf' ? P.janelaConf(agoraE(), util()) : P.janelaAvisos(agoraE(), util(), IMPEDE[A.estado], avDiz); j.scrollTop = y;
+  j.setAttribute('aria-label', k === 'conf' ? 'Configurações' : 'Avisos'); if (!j.open) { j.showModal(); (k === 'conf' && j.querySelector('[aria-pressed=true]') || j.querySelector('button')).focus({ preventScroll: true }); }
 }
 const refaz = foco => { janela(qual); $(`#janela ${foco}`)?.focus({ preventScroll: true }); };
-function escolheAvisos(v) {
-  const p = A.escolhe(v); pedindo = v; if ($('#janela').open) refaz(`[data-avisos=${v}]`);
-  p.then(t => { if (pedindo !== v) return; pedindo = null; if (t && $('#janela').open) $('#janela').close(); recado(t); if ($('#janela').open) janela(qual); ultimo = ''; desenha(); });
+// Troca na lista de avisos. Na 1ª abertura ela é rascunho e só vale no Confirmar; no sino, vale na hora.
+function mudaAvisos(foco) {
+  if (perguntando()) return desenha().then(() => $(foco)?.focus({ preventScroll: true }));
+  avDiz = ''; const p = A.aplica(); refaz(foco);
+  p.then(t => { if (t === null) return; avDiz = t; if (qual === 'avisos') $('#janela').contains(document.activeElement) ? refaz(foco) : janela(qual); else recado(t); ultimo = ''; desenha(); });
 }
+const mandaAvisos = () => A.aplica().then(t => { recado(t); ultimo = ''; desenha(); });
 $('#janela').addEventListener('close', () => { const q = qual; qual = ''; if (perguntando()) return; $(`.topo [data-janela="${q}"]`)?.focus({ preventScroll: true }); });
 const silencio = (id, sim) => sim ? `<div class="cx">${I.mudo}<span><b>Jogo silenciado</b><small>Placar, lances e avisos ficam escondidos quando a bola rolar.</small></span><button data-som="${h(id)}">Reativar</button></div>` : `<div class="cx">${I.mudo}<span><b>Vai ver depois?</b><small>Silencie pra não levar spoiler no app nem nos avisos.</small></span><button data-mudo="${h(id)}">Silenciar</button></div>`;
 
@@ -340,8 +347,9 @@ const velha = l => l.includes('@') ? `<p class="nota">Campeonato encerrado. O de
 // Brasileirão: 5 vagas na Libertadores, e o número cresce conforme os campeões das copas. Em 2026 fechou em 7. Conferir no fim de cada ano.
 const ZONA = { 'eng.1': [4, '4 primeiros', 3], 'bra.1@2026': [7, 'Libertadores', 4], 'bra.1': [5, 'Libertadores', 4], 'bra.camp.paulista': [8, 'Vão pro mata-mata', 2] };
 // Diz qual edição de cada copa mostrar. Na 1ª vez espera um pouco, depois vai por trás.
+let copasP = null;
 async function edicoes() {
-  if (Date.now() - copasEm < 3e5) return; const novo = !copasEm; copasEm = Date.now(); const p = D.buscaCopas(); if (novo) await Promise.race([p, new Promise(f => setTimeout(f, 2500))]);
+  const novo = !copasEm, vence = Date.now() - copasEm >= 3e5; if (vence) { copasEm = Date.now(); const p = D.buscaCopas(); if (novo) copasP = p; } if (copasP && !D.temCopas()) await Promise.race([copasP, new Promise(f => setTimeout(f, 2500))]);
 }
 async function tabela() {
   await edicoes(); const c = qualQ();
@@ -409,7 +417,7 @@ async function numerosDe(l) {
     const [, , f, asc, fm = n1] = CT.find(c => c[0] === catT), v = ts.map(x => ({ t: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)).sort((a, b) => asc ? a.v - b.v : b.v - a.v); L = v.map(x => ({ a: D.nomeId(x.t), b: '', t: x.t, v: x.v, f: fm(x.v) })); }
   const pos = L.map(x => L.findIndex(y => y.f === x.f) + 1);
   return topoQ(l, 'Estatísticas') + `<div class="folha">${ms}${abas(jog ? cj : ct.map(c => [c[0], c[1]]), jog ? cat : catT, 'cat', false)}${L.length ? L.map((x, i) => `<div class="rk ${i < 3 ? `top3 p${i + 1}` : ''} ${x.t === D.eu ? 'che' : ''}"><i>${pos[i]}</i>${esc(x.t, i > 2 ? 26 : i ? 40 : 48)}<span><b>${h(x.a)}</b>${x.b ? `<small>${h(x.b)}${x.c ? `, ${x.c}` : ''}</small>` : ''}</span><span class="n ${x.f.length > 3 ? 'lo' : ''}">${x.f}</span></div>`).join('') : '<p class="vazio">Sem números nesta categoria ainda.</p>'}
-<p class="nota">${ex ? `${ex[2]}${corte > 1 ? ` Só quem tem 2 ou mais somados e jogou pelo menos ${corte} minutos.` : ''} ${em ? `Números de ${dia(em)}, ${hora(em)}.` : l === 'eng.1' ? 'Fonte: Premier League.' : 'Atualiza às 9h e às 23h.'}` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : `Os 20 primeiros ${art} ${lg}.`) : ehCopa(l) ? `Times que jogaram ${faseN(l, sc)}, com os números da copa toda.` : `Os ${nt} times ${art} ${lg}.`}${comMata(l)}${(jog ? cat === 'cs' ? sc?.cs : sc?.js : sc?.times) && !ex ? ` Números de ${dia(sc.em)}, ${hora(sc.em)}.` : ''}</p>${velha(l)}</div>`;
+<p class="nota">${ex ? `${ex[2]}${corte > 1 ? ` Só quem tem 2 ou mais somados e jogou pelo menos ${corte} minutos.` : ''} ${em ? `Números de ${dia(em)}, ${hora(em)}.` : l === 'eng.1' ? 'Fonte: Premier League.' : 'Refeito 4 vezes por dia.'}` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : `Os 20 primeiros ${art} ${lg}.`) : ehCopa(l) ? `Times que jogaram ${faseN(l, sc)}, com os números da copa toda.` : `Os ${nt} times ${art} ${lg}.`}${comMata(l)}${(jog ? cat === 'cs' ? sc?.cs : sc?.js : sc?.times) && !ex ? ` Números de ${dia(sc.em)}, ${hora(sc.em)}.` : ''}</p>${velha(l)}</div>`;
 }
 
 /* ---------- navegação e atualização ---------- */
@@ -418,7 +426,7 @@ const telas = () => [['inicio', 'Início'], ['jogo', D.time.n], ['tabela', 'Tabe
 const rota = () => { const [, a = 'inicio', b, c] = location.hash.split('/'); return { a: telas().some(t => t[0] === a) ? a : 'inicio', b: b ? decodeURIComponent(b) : null, c: c || null }; };
 async function desenha(novo = false) {
   const n = ++vez, { a, b } = rota(); vivoJogo = false; cores();
-  if (perguntando()) { const x = P.pergunta(agoraE(A.modo), util()); if (x !== ultimo) tela.innerHTML = ultimo = x; agenda(); return; }
+  if (perguntando()) { const x = P.pergunta(agoraE(), util()); if (x !== ultimo) tela.innerHTML = ultimo = x; agenda(); return; }
   const nv = telas().map(([k, t]) => `<a href="#/${k}" ${k === a && !(k === 'jogo' && b) ? 'aria-current="page"' : ''}>${I[k]}${h(t)}</a>`).join(''); if ($('#nav').innerHTML !== nv) $('#nav').innerHTML = nv;
   const espera = setTimeout(() => { if (n === vez && novo) { tela.innerHTML = topo({ jogo: 'Jogo', tabela: 'Classificação', numeros: 'Estatísticas', inicio: 'Camisa 12' }[a], '', !!b) + `<div class="folha">${busca}</div>`; ultimo = ''; } }, 150);
   let x; try { x = await ({ inicio: async () => inicio(), jogo: () => jogo(b || jogoTab(), !!b), tabela, numeros }[a])(); }
@@ -443,8 +451,33 @@ async function busco(tudo) {
   falhou = r.some(x => x.status === 'rejected'); if (falhou) throw r.find(x => x.status === 'rejected').reason;
 }
 const salvos = {}; let antes = location.hash;
-addEventListener('hashchange', async () => { salvos[antes] = scrollY; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; abertos.clear(); spoiler = false; await desenha(true); scrollTo(0, vim ? salvos[antes] || 0 : 0); });
-let indo = false; addEventListener('popstate', () => { indo = !clicou; if (indo) passos = Math.max(0, passos - 1); clicou = false; }); let clicou = false, passos = 0;
+async function mudou() {
+  if (location.hash === antes) return; salvos[antes] = scrollY; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; abertos.clear(); spoiler = false;
+  await desenha(true); scrollTo(0, vim ? salvos[antes] || 0 : 0); chegou?.(); chegou = null;
+}
+// Cada tela guarda no histórico a posição dela: 0 é a 1ª desde que o app abriu. As abas ocupam só a 1, então o Voltar do celular leva ao Início, e dali sai do app.
+const calma = matchMedia('(prefers-reduced-motion:reduce)'), raiz = () => /^(#\/?)?(inicio)?$/.test(location.hash); let indo = false, chegou = null, vai0 = null, pos = history.state?.n ?? 0;
+const poeTela = k => { history.replaceState({ n: pos }, '', '#/' + k); return mudou(); };
+history.replaceState({ n: pos }, '');
+addEventListener('popstate', () => {
+  const n = history.state?.n; if (n == null) { if (location.hash !== antes) pos++; history.replaceState({ n: pos }, ''); } else { indo = !vai0; pos = n; } // sem posição é tela nova: link ou toque num aviso
+  if (vai0) { const { k } = vai0; vai0 = null; poeTela(k); }
+});
+addEventListener('hashchange', mudou);
+// Troca de aba, no toque ou deslizando.
+function irAba(k) {
+  const r = rota(), p = k === 'inicio' ? 0 : 1; if (vai0) return; // já está voltando: o 2º toque não conta
+  if (r.a === k && !r.b) { scrollTo({ top: 0, behavior: calma.matches ? 'auto' : 'smooth' }); return; }
+  if (pos > p) { const v = vai0 = { k }; setTimeout(() => { if (vai0 === v) { vai0 = null; poeTela(k); } }, 700); return history.go(p - pos); }
+  if (pos === p) return poeTela(k);
+  if (!raiz()) history.replaceState({ n: 0 }, '', '#/inicio'); pos = 1; history.pushState({ n: 1 }, '', '#/' + k); return mudou(); // aberto por um aviso: o Início entra embaixo
+}
+// Tela vizinha: as abas de baixo ou, num jogo aberto pela lista, as abas dele.
+function vizinha(l) {
+  const r = rota(); if (r.b) { const bs = [...tela.querySelectorAll('[data-aba]')], b = bs[bs.findIndex(x => x.ariaPressed === 'true') + l]; return b ? () => { aba = b.dataset.aba; return desenha(); } : null; }
+  const ks = telas().map(t => t[0]), k = ks[ks.indexOf(r.a) + l]; return k ? () => new Promise(f => { chegou = f; irAba(k); }) : null;
+}
+deslize(tela, { pode: x => !perguntando() && !document.querySelector('dialog[open]') && !x.closest('.graf,.mapa'), destino: vizinha, calma: () => calma.matches });
 document.addEventListener('click', e => {
   const mp = e.target.closest('.mapa, .graf');
   if (mp) { // o toque pega o ponto mais perto, sem exigir mira
@@ -453,17 +486,24 @@ document.addEventListener('click', e => {
     else { const d = chV.map(s => Math.hypot(s.x - x, s.y - y)), m = d.indexOf(Math.min(...d)); chSel = d[m] < 30 ? m : null; }
     return desenha();
   }
-  if (e.target.closest('a[href^="#"]')) { clicou = e.target.closest('a').getAttribute('href') !== location.hash; if (clicou) passos++; return; }
+  const ab = e.target.closest('#nav a'); if (ab) { e.preventDefault(); return irAba(ab.getAttribute('href').slice(2)); }
+  const lk = e.target.closest('a[href^="#"]'); if (lk) { if (vai0 || lk.getAttribute('href') === location.hash) e.preventDefault(); return; }
   if (e.target.matches('dialog')) return e.target.close();
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
-  if ('volta' in s) { if (passos > 0) history.back(); else location.hash = '#/inicio'; return; }
+  if ('volta' in s) { if (pos > 0) history.back(); else poeTela('inicio'); return; }
   if ('fecha' in s) return b.closest('dialog').close();
   if (s.janela) return janela(s.janela);
   const per = perguntando();
+  if ('antes' in s && detalhe && passo === 'avisos') { detalhe = false; return vai('avisos'); }
   if ('antes' in s) return vai(etapas()[etapas().indexOf(passo) - 1]);
   if ('pronto' in s) { E.poeTema(E.tema); return vai(''); }
-  if (s.time) { poeTime(s.time); if (per) return vai(E.feito ? '' : etapas()[1]); $('#janela').close(); if (location.hash && location.hash !== '#/inicio') location.hash = '#/inicio'; return vai(''); }
-  if (s.avisos) { escolheAvisos(s.avisos); return per ? vai('tema') : undefined; }
+  if (s.time) { poeTime(s.time); if (per) return vai(E.feito ? '' : etapas()[1]); $('#janela').close(); if (!raiz()) irAba('inicio'); if (A.estado === 'ligado' && !A.conhece(s.time)) recado(`Avisos do ${D.time.n} desligados.`, '<button data-janela="avisos">Escolher</button>'); return vai(''); }
+  if (s.avisos) { A.poeModo(E.time, s.avisos); mandaAvisos(); return vai('tema'); }
+  if ('avlista' in s) { if (!A.times().includes(E.time)) A.poeModo(E.time, 'time'); detalhe = true; avAberto = E.time; return vai('avisos'); }
+  if ('avpronto' in s) { mandaAvisos(); detalhe = false; return vai('tema'); }
+  if (s.abre) { avAberto = avAberto === s.abre ? null : s.abre; const f = `[data-abre=${s.abre}]`; if (per) return desenha().then(() => $(f)?.focus({ preventScroll: true })); refaz(f); return avAberto && $(f).closest('.tav').scrollIntoView({ block: 'nearest' }); }
+  if (s.liga) { const sim = b.getAttribute('aria-checked') !== 'true'; A.poeTime(s.liga, sim); avAberto = sim ? s.liga : avAberto === s.liga ? null : avAberto; return mudaAvisos(`[data-liga=${s.liga}]`); }
+  if (s.nv) { A.poeNivel(s.t, s.l, s.nv); return mudaAvisos(`[data-t="${s.t}"][data-l="${s.l}"][data-nv="${s.nv}"]`); }
   if (s.tema) { E.poeTema(s.tema, !per); cores(); if (!per) return refaz(`[data-tema=${s.tema}]`); return desenha().then(() => $(`button[data-tema=${s.tema}]`)?.focus({ preventScroll: true })); }
   if ('lembra' in s) { E.poeLembra(!E.lembra); if (!per) return refaz('[data-lembra]'); return desenha().then(() => $('[data-lembra]')?.focus({ preventScroll: true })); }
   if (s.ficha) return abreFicha(s.ficha);
@@ -496,12 +536,20 @@ let cheio = 0;
 async function ciclo() {
   if (fundo || !E.time) return; fundo = true; const e = era;
   if (!document.hidden) A.pendente().then(m => m && desenha());
-  try { if (!document.hidden) { const t = Date.now() - cheio > 3e5; try { await busco(t); if (t && e === era) cheio = Date.now(); } catch (x) { console.warn(x); if (D.todos().length && !perguntando()) aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); } if (!$('#ficha').open) await desenha(); } }
+  try { if (!document.hidden) { const t = Date.now() - cheio > 3e5; try { await busco(t); if (t && e === era) cheio = Date.now(); if (e === era) adianta(); } catch (x) { console.warn(x); if (D.todos().length && !perguntando()) aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); } if (!$('#ficha').open) await desenha(); } }
   finally { fundo = false; if (e === era) agenda(); else ciclo(); }
+}
+// Com o Início pronto e o celular parado, busca o que a Tabela e a aba do time vão pedir. Quem economiza dados fica de fora.
+let adiantou = '';
+function adianta() {
+  if (adiantou === E.time || navigator.connection?.saveData) return; adiantou = E.time;
+  (window.requestIdleCallback || setTimeout)(() => { if (!D.temCopas()) edicoes().catch(() => {}); const i = jogoTab(); if (i) D.resumo(i).catch(() => {}); });
 }
 // De 15 em 15 s com bola rolando ou depois de uma falha. Fora disso, 1 vez por minuto.
 function agenda() { clearTimeout(ciclo.t); ciclo.t = setTimeout(ciclo, caiu || vivoJogo || D.todos().some(D.quente) || chel.some(D.quente) ? 15e3 : 6e4); }
 addEventListener('online', () => ciclo());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) ciclo(); });
+// Versão nova já guardada: entra quando a pessoa sai do app, sem recarregar na cara dela.
+let nova = false; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'nova') nova = true; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return ciclo(); if (nova && !perguntando() && !document.querySelector('dialog[open]')) location.reload(); });
 A.inicia(D.listaMudos, () => E.time || 'che').then(() => { desenha(); if (qual) janela(qual); });
-aba = rota().c; desenha(true); ciclo();
+aba = rota().c; abreGuardado(); desenha(true); ciclo();

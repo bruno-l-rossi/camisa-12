@@ -7,9 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Camisa 12">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-2-192.png"><link rel="apple-touch-icon" href="icone-2-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin><link rel="preconnect" href="https://site.api.espn.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- as fontes entram por trás: o texto aparece antes, na letra do celular -->
+<link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Marcellus&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="modulepreload" href="app.js"><link rel="modulepreload" href="dados.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="escolhas.js"><link rel="modulepreload" href="times.js"><link rel="modulepreload" href="perguntas.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="campo.js"><link rel="modulepreload" href="chave.js"><link rel="modulepreload" href="chaves.js"><link rel="modulepreload" href="destaque.js"><link rel="modulepreload" href="fotos.js"><link rel="modulepreload" href="lances.js"><link rel="modulepreload" href="mata.js"><link rel="modulepreload" href="nomes.js"><link rel="modulepreload" href="rodadas.js"><link rel="modulepreload" href="rodadas-br.js">
 <script>/* cor do time e do tema antes da 1ª pintura, pra tela não piscar */
 try{const l=k=>localStorage.getItem('pc:'+k),t=l('tema'),n=l('time')||(Object.keys(localStorage).some(k=>k.startsWith('pc:jogos:'))?'che':''),d=document.documentElement.dataset;d.time=n;d.tema=t==='escuro'||(t!=='claro'&&(l('feito')||!n)&&matchMedia('(prefers-color-scheme:dark)').matches)?'escuro':'claro'}catch{}</script></head>
 <body><main id="tela" tabindex="-1"></main><nav id="nav" aria-label="Principal"></nav>

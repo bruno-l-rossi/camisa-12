@@ -29,7 +29,10 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Jogo silenciado sai do topo na hora marcada pra começar.
 - Topo: a linha do jogo à esquerda, sino e engrenagem à direita, na mesma altura e no tom do texto, com uma linha fina embaixo. Os 2 ficam longe do escudo e alinhados com a margem dos cartões.
 - 1ª abertura: 3 perguntas, 1 por tela: time, avisos e tema. Nas 2 primeiras o toque já avança. No tema o toque só mostra como fica, e o botão Confirmar abre o app. A seta volta com a resposta marcada. Quem já usava o app não vê as perguntas.
-- Avisos: só o time, campeonato inteiro ou nenhum, com o logo do campeonato no círculo. 2 campeonatos dividem o círculo ao meio. As mesmas 3 opções ficam no sino.
+- Avisos: só o time, campeonato inteiro ou nenhum, com o logo do campeonato no círculo. 2 campeonatos dividem o círculo ao meio. Embaixo dos 3 cartões, um botão em texto abre a lista por campeonato, com Confirmar preso no pé da tela.
+- Lista de avisos (no sino e na 1ª abertura): 1 linha por time, o do app em primeiro, com escudo, resumo em 1 frase e botão de ligar. O toque no nome abre os campeonatos, 1 time por vez, cada um com a faixa Todos, Só o time e Nada. No sino a troca vale na hora; na 1ª abertura, só no Confirmar.
+- Deslizar pro lado troca de tela, e a tela acompanha o dedo. Tabela larga e filtros rolam primeiro. A borda do celular e os gráficos ficam de fora. Com menos movimento pedido no celular, troca sem animação.
+- Voltar do celular leva ao Início, e dali sai do app. Tocar na aba aberta sobe a tela.
 - Engrenagem: time, tema e, por último, "Lembrar minha escolha". Com ele desligado, o app pergunta só o time a cada abertura.
 - Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem disse "nenhum" não vê.
 - O time escolhido sempre marcado em fundo claro nas listas.

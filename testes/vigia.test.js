@@ -53,3 +53,25 @@ test('escalação que a versão antiga já mandou não sai de novo depois da tro
   f.escalados = [{ team: { id: '363' }, formation: '4-3-3', roster: Array.from({ length: 11 }, (_, i) => ({ starter: true, jersey: String(i + 1), formationPlace: String(i + 1), athlete: { id: String(i), displayName: 'J ' + i, shortName: 'J ' + i }, position: { abbreviation: i ? 'M' : 'G' } })) }];
   m.set('escala', { id: '9', em: Date.now() - 6e5, feito: true }); assert.deepEqual(await f.volta(), []); m.delete('escala'); assert.deepEqual(await f.volta(), ['c']); assert.deepEqual(await f.volta(), []);
 });
+test('por campeonato: 2 times num celular só, FA Cup inteira noutro, e o app antigo troca o pedido', async () => {
+  const { f, m, sub, api, alarme } = await monta(), time = ls => Object.fromEntries(ls.map(l => [l, 'time'])), lido = n => [...m].filter(([x]) => x.startsWith('ap:')).map(([, y]) => y).find(y => y.sub.endpoint.endsWith(n));
+  assert.equal(await api({ sub: sub('dois'), mudos: [], quer: { che: { 'eng.1': 'todos' }, pal: time(['bra.camp.paulista']) }, novo: true }), 200); assert.equal(await api({ sub: sub('copa'), mudos: [], quer: { che: { 'eng.fa': 'todos' } }, novo: true }), 200);
+  assert.equal(await api({ sub: sub('vazio'), mudos: [], quer: { che: { 'eng.1': 'nada' } }, novo: true }), 400);
+  const j = (g, h) => ({ 'eng.1': [ev('1', '', ['9', 'Leeds'], ARS, g, 0, g ? [['9', 'Zé']] : [])], 'eng.fa': [ev('2', '', ['8', 'Hull'], ARS, h, 0, h ? [['8', 'Zé']] : [])], 'bra.camp.paulista': [ev('3', '', PAL, SAN, g, 0, g ? [['2029', 'Roque']] : []), ev('4', '', ['6', 'Guarani'], SAN, g, 0, g ? [['6', 'Zé']] : [])] });
+  f.placar = j(0, 0); await f.volta(); assert.deepEqual([...new Set(f.pedidos)].sort(), ['all', 'bra.camp.paulista', 'eng.1', 'eng.fa']); f.placar = j(1, 0); assert.deepEqual(await f.volta(), ['dois', 'dois']); f.placar = j(1, 1); assert.deepEqual(await f.volta(), ['copa']);
+  f.placar = {}; await f.volta(); await f.volta(); assert.ok(alarme() > Date.now() + 36e5); await api({ sub: sub('copa'), mudos: [], quer: { che: { 'eng.fa': 'todos', 'eng.league_cup': 'todos' } } }); assert.ok(alarme() < Date.now() + 2e3);
+  await api({ sub: sub('copa'), mudos: [], time: 'pal', modo: 'time' }); assert.deepEqual([lido('copa').quer, lido('copa').time], [undefined, 'pal']);
+});
+test('fim de jogo: 1 aviso por partida escolhida, sem repetir, e jogo silenciado fica quieto', async () => {
+  const { f, sub, api } = await monta(), LEE = ['357', 'Leeds'], HUL = ['306', 'Hull'], j = s => ({ 'eng.1': [ev('1', '', CHE, ARS, 2, 1, [], s), ev('2', '', LEE, HUL, 0, 0, [], s)] });
+  await api({ sub: sub('todos'), mudos: [], quer: { che: { 'eng.1': 'todos' } }, novo: true }); await api({ sub: sub('mudo'), mudos: ['2'], quer: { che: { 'eng.1': 'todos' } }, novo: true }); await api({ sub: sub('time'), mudos: [], quer: { che: { 'eng.1': 'time' } }, novo: true });
+  f.placar = j('in'); assert.deepEqual(await f.volta(), []); f.placar = j('post'); assert.deepEqual(await f.volta(), ['mudo', 'time', 'todos', 'todos']); assert.deepEqual(await f.volta(), []);
+});
+test('jogo que passa da meia-noite da fonte: gol e fim não se perdem, e depois ela deixa de olhar o dia anterior', async t => {
+  const { v, f, sub } = await monta(), D0 = Date.parse('2027-04-08T02:00:00Z'), pedidos = []; // 23h em Brasília, 22h em Nova York
+  t.mock.timers.enable({ apis: ['Date'], now: D0 - 6e5 }); await v.inscrever(sub('a'), [], true, 'https://x.dev', { quer: { pal: { 'conmebol.libertadores': 'todos' } } });
+  const velho = globalThis.fetch; globalThis.fetch = async (u, o) => { const d = String(u).match(/scoreboard\?dates=(\d+)/)?.[1]; if (d) pedidos.push(d); return d && d !== '20270407' ? Response.json({ events: [] }) : velho(u, o); };
+  const em = async (hm, s, g) => { t.mock.timers.setTime(Date.parse(hm)); const e = ev('7', '', ['1', 'Emelec'], ['2', 'Junior'], g, 0, g ? [['1', 'Z']] : [], s); e.date = new Date(D0).toISOString(); f.placar = { 'conmebol.libertadores': [e] }; return (await f.volta()).length; };
+  assert.equal(await em('2027-04-08T02:10:00Z', 'in', 0), 0); assert.equal(await em('2027-04-08T03:59:50Z', 'in', 0), 0); assert.equal(await em('2027-04-08T04:01:00Z', 'in', 1), 1); assert.equal(await em('2027-04-08T04:03:00Z', 'post', 1), 1);
+  await em('2027-04-08T04:04:00Z', 'post', 1); pedidos.length = 0; assert.equal(await em('2027-04-08T04:05:00Z', 'post', 1), 0); assert.deepEqual(pedidos, ['20270408']);
+});
