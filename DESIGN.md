@@ -7,7 +7,17 @@ Fechado em 27/12/2026. Escolhida a opção C (Clube) entre as 3 de `mockups.html
 - SofaScore, tela de escalação: campo inteiro com os 2 times, marcações coladas no jogador, toque abre os números dele.
 
 ## Cores
-Azul #1230F5, folha #FFFFFF, texto #0B1550, texto de apoio #56608F, fundo claro #E9EDFF, linha #DDE2F7, ao vivo #D3122F, campo #0B1550.
+Chelsea no claro: azul #1230F5, folha #FFFFFF, texto #0B1550, texto de apoio #56608F, fundo claro #E9EDFF, linha #DDE2F7, ao vivo #D3122F, campo #0B1550.
+
+Cada time troca o conjunto inteiro, e cada um tem a versão escura. Os valores ficam no começo de `app/app.css`, como variáveis; nenhuma tela usa cor solta.
+
+| | Cor do time | Fundo claro | Folha no escuro | Topo no escuro | Link no escuro |
+|---|---|---|---|---|---|
+| Chelsea | #1230F5 | #E9EDFF | #0B1030 | #0F23B8 | #9DABFF |
+| Palmeiras | #006437 | #E3F2E9 | #0A1711 | #00502C | #6FD19C |
+| Capivariano | #C4161C | #FCE9E8 | #1A0D0D | #9A1016 | #FF9A94 |
+
+No escuro, a cor do time segue em botão e aba marcada; em texto, ícone e traço entra a cor de link, que tem contraste. Escudo ganha fundo branco redondo.
 
 ## Fontes
 Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo número de lista, porque alinha em coluna.
@@ -15,10 +25,14 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 ## Regras
 - Celular, 1 mão, olhada de 5 segundos.
 - Início: 1 jogo no topo e 2 abas embaixo, o time e a rodada. 1 linha por jogo, 3 próximos e 3 resultados, o resto em "Ver os N". Nada de carrossel nem cartão por jogo.
-- Jogo do topo: placar com bola rolando; resultado até 24 h antes do jogo seguinte; depois, o próximo. O jogo do topo também aparece na lista.
+- Jogo do topo: placar com bola rolando; resultado até 24 h antes do jogo seguinte ou por 7 dias, o que vier primeiro; depois, o próximo. O jogo do topo também aparece na lista.
 - Jogo silenciado sai do topo na hora marcada pra começar.
-- Avisos: sino no canto do topo. Quem ainda não ligou vê também o cartão com o botão Ligar.
-- Chelsea sempre marcado em fundo claro nas listas.
+- Topo: a linha do jogo à esquerda, sino e engrenagem à direita, na mesma altura e no tom do texto, com uma linha fina embaixo. Os 2 ficam longe do escudo e alinhados com a margem dos cartões.
+- 1ª abertura: 3 perguntas, 1 por tela: time, avisos e tema. Nas 2 primeiras o toque já avança. No tema o toque só mostra como fica, e o botão Confirmar abre o app. A seta volta com a resposta marcada. Quem já usava o app não vê as perguntas.
+- Avisos: só o time, campeonato inteiro ou nenhum, com o logo do campeonato no círculo. 2 campeonatos dividem o círculo ao meio. As mesmas 3 opções ficam no sino.
+- Engrenagem: time, tema e, por último, "Lembrar minha escolha". Com ele desligado, o app pergunta só o time a cada abertura.
+- Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem disse "nenhum" não vê.
+- O time escolhido sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
 - Azul na esquerda da tabela: 4 primeiros. Vermelho: rebaixamento.
 - Fundo da foto e número usam a cor do uniforme daquele jogo.
@@ -28,7 +42,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões sempre à vista, do mais recente pro mais antigo. Gol em cartão com foto, gol anulado e pênalti perdido só com contorno vermelho. Trocas, amarelos, números secundários e mapa de chutes abrem no toque e ficam como a pessoa deixou.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.
-- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5 (testadas pra daltonismo). A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
+- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5. No escuro, Chelsea em #C3CCFF e os outros em #EE6416, #10BBA4, #B1DD74, #CD2E64 e #8555D6. As 2 paletas foram testadas pra daltonismo. A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
 - Mapa de chutes: forma diz o resultado (círculo cheio, vazado, com cruz, quadrado), nunca só a cor. Todo gráfico tem versão em lista.
 - Vermelho no mapa marca só o chute selecionado.
 - Números vêm antes dos visuais.

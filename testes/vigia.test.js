@@ -1,0 +1,55 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { registerHooks } from 'node:module';
+// Roda o vigia de verdade, com armazenamento, fonte e serviço de aviso de mentira.
+registerHooks({ resolve: (e, c, n) => e === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}', shortCircuit: true } : n(e, c) });
+const { Vigia, default: api } = await import('../servidor/index.js'); const { novaChave } = await import('../servidor/push.js');
+const ev = (id, liga, h, a, gh, ga, gols, s = 'in') => ({ id, date: new Date(Date.now() - 36e5).toISOString(), competitions: [{ status: { type: { state: s, name: '', completed: s === 'post' } }, competitors: [[h, 'home', gh], [a, 'away', ga]].map(([t, homeAway, score]) => ({ homeAway, score: String(score), team: { id: t[0], shortDisplayName: t[1] } })), details: gols.map(([t, n]) => ({ scoringPlay: true, team: { id: t }, athletesInvolved: [{ shortName: n }], clock: { displayValue: "10'" } })) }] });
+const CHE = ['363', 'Chelsea'], PAL = ['2029', 'Palmeiras'], SAN = ['2674', 'Santos'], ARS = ['359', 'Arsenal'];
+async function monta() {
+  const m = new Map(), f = { placar: {}, cai: new Set(), envios: [], pedidos: [] }, k = await novaChave(); let al = null;
+  const storage = { get: async x => structuredClone(m.get(x)), put: async (x, v) => { for (const [a, b] of typeof x === 'object' ? Object.entries(x) : [[x, v]]) m.set(a, structuredClone(b)); }, delete: async x => m.delete(x), list: async ({ prefix }) => new Map([...m].filter(([x]) => x.startsWith(prefix)).map(([x, v]) => [x, structuredClone(v)])), getAlarm: async () => al, setAlarm: async t => { al = t; }, deleteAlarm: async () => { al = null; } };
+  globalThis.fetch = async (u, o) => {
+    u = String(u); if (o?.method === 'POST') { f.envios.push(u.split('/').at(-1)); return new Response(null, { status: 201 }); }
+    const l = u.match(/soccer\/([^/]+)\//)[1]; f.pedidos.push(l); if (f.cai.has(l)) return new Response('', { status: 500 });
+    if (/summary/.test(u)) return Response.json({ rosters: f.escalados || [] });
+    return Response.json({ events: /scoreboard/.test(u) ? f.placar[l] || [] : [] });
+  };
+  const v = new Vigia({ storage, blockConcurrencyWhile: g => g() }, {}), sub = n => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/' + n, keys: { p256dh: k.publica, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } });
+  f.volta = async () => { al = null; f.envios = []; f.pedidos = []; await v.alarm(); return f.envios.sort(); };
+  return { v, f, m, sub, api: async corpo => (await api.fetch(new Request('https://x.dev/api/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) }), { VIGIA: { getByName: () => v } })).status, alarme: () => al };
+}
+const real = globalThis.fetch; test.afterEach(() => { globalThis.fetch = real; });
+
+test('cada celular recebe só o que pediu, e o antigo segue como estava', async () => {
+  const { v, f, m, sub, api } = await monta();
+  assert.equal(await api({ sub: sub('antigo'), mudos: [], novo: true }), 200); await api({ sub: sub('pal-time'), mudos: [], time: 'pal', modo: 'time', novo: true }); await api({ sub: sub('pal-todos'), mudos: [], time: 'pal', modo: 'todos', novo: true });
+  f.placar = { 'eng.1': [ev('1', 'eng.1', CHE, ARS, 0, 0, [])], 'bra.camp.paulista': [ev('2', '', PAL, SAN, 0, 0, []), ev('3', '', ['6', 'Guarani'], ['7', 'Mirassol'], 0, 0, [])] };
+  assert.deepEqual(await f.volta(), []); assert.deepEqual([...new Set(f.pedidos)].sort(), ['all', 'bra.1', 'bra.camp.paulista', 'eng.1']);
+  f.placar['bra.camp.paulista'][1] = ev('3', '', ['6', 'Guarani'], ['7', 'Mirassol'], 1, 0, [['6', 'Zé']]); assert.deepEqual(await f.volta(), ['pal-todos']);
+  f.placar['bra.camp.paulista'][0] = ev('2', '', PAL, SAN, 1, 0, [['2029', 'Roque']]); assert.deepEqual(await f.volta(), ['pal-time', 'pal-todos']);
+  f.placar['eng.1'] = [ev('1', '', CHE, ARS, 0, 1, [['359', 'Saka']])]; assert.deepEqual(await f.volta(), ['antigo']); assert.deepEqual(await f.volta(), []);
+  // App antigo reenvia sem time nem modo: a escolha guardada não se perde.
+  await v.inscrever(sub('pal-time'), ['2'], false, 'https://x.dev'); const a = [...m].filter(([x]) => x.startsWith('ap:')).map(([, y]) => y).find(y => y.sub.endpoint.endsWith('pal-time')); assert.deepEqual([a.time, a.modo, a.mudos], ['pal', 'time', ['2']]);
+});
+test('1 campeonato fora do ar não para os outros, e o gol dele não se perde', async () => {
+  const { f, sub, api } = await monta(); await api({ sub: sub('c'), mudos: [], time: 'che', modo: 'todos', novo: true }); await api({ sub: sub('p'), mudos: [], time: 'pal', modo: 'todos', novo: true });
+  f.placar = { 'eng.1': [ev('1', '', CHE, ARS, 0, 0, [])], 'bra.camp.paulista': [ev('2', '', PAL, SAN, 0, 0, [])] }; await f.volta();
+  f.cai.add('bra.camp.paulista'); f.placar['eng.1'] = [ev('1', '', CHE, ARS, 1, 0, [['363', 'Palmer']])]; f.placar['bra.camp.paulista'] = [ev('2', '', PAL, SAN, 1, 0, [['2029', 'Roque']])];
+  assert.deepEqual(await f.volta(), ['c']); f.cai.clear(); assert.deepEqual(await f.volta(), ['p']);
+});
+test('trocar de time acorda o vigia na hora', async () => {
+  const { v, f, sub, api, alarme } = await monta(); await api({ sub: sub('c'), mudos: [], time: 'che', modo: 'todos', novo: true }); await f.volta(); assert.ok(alarme() > Date.now() + 36e5);
+  await api({ sub: sub('c'), mudos: [], time: 'che', modo: 'time' }); assert.ok(alarme() > Date.now() + 36e5); await api({ sub: sub('c'), mudos: [], time: 'cap', modo: 'time' }); assert.ok(alarme() < Date.now() + 2e3);
+});
+test('muitos aparelhos e gols ao mesmo tempo: sai em lotes, sem passar de 50 chamadas nem perder ou repetir aviso', async () => {
+  const { v, f, m, sub, api, alarme } = await monta(); for (let i = 0; i < 30; i++) await v.inscrever(sub('a' + i), [], true, 'https://x.dev', { time: ['che', 'pal', 'cap'][i % 3], modo: 'todos' });
+  const jogos = g => ({ 'eng.1': [1, 2, 3].map(i => ev('1' + i, '', ['h' + i, 'H' + i], ['b' + i, 'B' + i], g, 0, g ? [['h' + i, 'Zé']] : [])), 'bra.camp.paulista': [1, 2, 3].map(i => ev('2' + i, '', ['p' + i, 'P' + i], ['q' + i, 'Q' + i], g, 0, g ? [['p' + i, 'Zé']] : [])) });
+  f.placar = jogos(0); await f.volta(); f.placar = jogos(1); const tudo = [];
+  for (let i = 0; i < 6; i++) { const e = await f.volta(); assert.ok(e.length + f.pedidos.length <= 50, `${e.length} + ${f.pedidos.length}`); tudo.push(...e); if (m.get('fila').length) assert.ok(alarme() < Date.now() + 2e3); }
+  assert.equal(tudo.length, 90); for (let i = 0; i < 30; i++) assert.equal(tudo.filter(x => x === 'a' + i).length, 3);
+});
+test('escalação que a versão antiga já mandou não sai de novo depois da troca', async () => {
+  const { v, f, m, sub } = await monta(); await v.inscrever(sub('c'), [], true, 'https://x.dev');
+  const j = ev('9', '', CHE, ARS, 0, 0, [], 'pre'); j.date = new Date(Date.now() + 40 * 6e4).toISOString(); f.placar = { 'eng.1': [j] };
+  f.escalados = [{ team: { id: '363' }, formation: '4-3-3', roster: Array.from({ length: 11 }, (_, i) => ({ starter: true, jersey: String(i + 1), formationPlace: String(i + 1), athlete: { id: String(i), displayName: 'J ' + i, shortName: 'J ' + i }, position: { abbreviation: i ? 'M' : 'G' } })) }];
+  m.set('escala', { id: '9', em: Date.now() - 6e5, feito: true }); assert.deepEqual(await f.volta(), []); m.delete('escala'); assert.deepEqual(await f.volta(), ['c']); assert.deepEqual(await f.volta(), []);
+});

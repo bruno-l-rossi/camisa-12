@@ -1,6 +1,6 @@
 # Camisa 12 ⚽
 
-A Premier League no celular: placar ao vivo, escalação, estatísticas e avisos no celular. Nesta versão, o Chelsea é o time em destaque.
+Placar ao vivo, escalação e avisos do seu time no celular. Dá pra escolher entre Chelsea, Palmeiras e Capivariano.
 
 É grátis, sem cadastro e sem anúncio.
 
@@ -11,16 +11,20 @@ A Premier League no celular: placar ao vivo, escalação, estatísticas e avisos
 - **Android, no Chrome:** toque nos 3 pontos, em **Instalar e criar atalho** e em **Instalar**.
 - **iPhone, no Safari:** toque em **Compartilhar** e em **Adicionar à Tela de Início**. Deixe **Abrir como App da Web** ligado e toque em **Adicionar**.
 
-Depois abra pelo ícone e toque em **Ligar** no cartão Avisos. Chega um aviso de teste em alguns segundos.
+Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e tema claro ou escuro. Se ligar os avisos, chega um de teste em alguns segundos.
 
 ## O que dá pra fazer
 
-- **Ver o jogo da vez:** o topo mostra o placar com bola rolando, o resultado depois e, a partir de 24 horas antes, o próximo jogo.
+- **Trocar de time ou de tema:** na engrenagem do topo. Com "Lembrar minha escolha" desligado, o app pergunta o time toda vez que abre.
+- **Ver o jogo da vez:** o topo mostra o placar com bola rolando e o resultado depois. O próximo jogo entra 24 horas antes, ou quando o resultado faz 7 dias.
 - **Acompanhar a rodada:** na aba da rodada, todos os jogos por horário, com setas pra anterior e a próxima.
 - **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
-- **Receber avisos:** cada gol da Premier League, mais a escalação e o fim de jogo do Chelsea. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
+- **Receber avisos:** só do seu time (escalação, gols e fim de jogo), do campeonato inteiro ou nenhum. Dá pra mudar no sino. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
-- **Ver a tabela** geral, em casa e fora.
+
+Só com o Chelsea, por enquanto:
+
+- **Ver a tabela** da Premier League: geral, em casa e fora.
 - **Comparar times no gráfico:** a posição do Chelsea e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
 - **Ver os rankings:** gols, assistências, chances perdidas, desarmes, duelos e outros, de jogadores e de times.
 - **Ver o raio-x do Chelsea:** a posição dele entre os 20 times em 17 números.
@@ -49,7 +53,7 @@ No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem
 
 **De quanto em quanto tempo atualiza?** A cada 15 segundos com bola rolando.
 
-**Meus dados ficam seguros?** O app não pede nome, email nem senha. Se você ligar o aviso, o servidor guarda só o endereço de notificação do aparelho e os jogos silenciados. Desligar apaga os dois.
+**Meus dados ficam seguros?** O app não pede nome, email nem senha. Se você ligar o aviso, o servidor guarda só o endereço de notificação do aparelho, o time, o tipo de aviso e os jogos silenciados. Desligar apaga tudo.
 
 **Como atualizo?** Feche o app e abra de novo, com internet. Não precisa reinstalar.
 
@@ -59,4 +63,4 @@ No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem
 
 Quer mexer no código? Veja os [detalhes técnicos](docs/detalhes-tecnicos.md).
 
-Projeto independente, sem vínculo com a Premier League, o Chelsea ou a ESPN. Os dados vêm da ESPN e as fotos do site da Premier League, por fontes que podem mudar sem aviso.
+Projeto independente, sem vínculo com os clubes, os campeonatos ou a ESPN. Escudos e logos são dos donos de cada marca. Os dados vêm da ESPN e as fotos do site da Premier League, por fontes que podem mudar sem aviso.

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { ler, compara, monta, montaEscala, leEscala, proxima } from '../servidor/gols.js';
+import { ler, compara, filtra, monta, montaEscala, leEscala, proxima, times } from '../servidor/gols.js';
 import { cifra, de64, em64, valida, assina, novaChave, envia } from '../servidor/push.js';
 const J = (id, h, a, gh, ga, gols = [], s = 'in') => ({ id, d: 0, s, h: { id: 'h' + id, n: h }, a: { id: 'a' + id, n: a }, gh, ga, gols });
 const G = (t, n, m, x = '') => ({ t, n, m, x });
@@ -56,12 +56,12 @@ test('2 gols seguidos no mesmo jogo: o 2º aviso traz só o último lance, e nen
   assert.equal(vistos.length, 1); assert.ok(!('topic' in vistos[0]));
 });
 const che = (s, x = {}) => ({ ...J('9', 'Coventry', 'Chelsea', 0, 2, [G('363', 'J. Pedro', "31'"), G('363', 'Palmer', "80'")], s), a: { id: '363', n: 'Chelsea' }, ok: s === 'post', pen: '', ...x });
-test('fim de jogo só do Chelsea: placar sem colchete e "Fim de jogo", na mesma notificação da escalação', () => {
+test('fim de jogo: placar sem colchete e "Fim de jogo", na mesma notificação da escalação', () => {
   const E = { 9: { gh: 0, ga: 2, s: 'in' }, 2: { gh: 1, ga: 0, s: 'in' } }, js = [che('post'), man], a = compara(E, js), ms = monta(a.novos, js);
   assert.deepEqual(ms, [{ titulo: 'Coventry 0 - 2 Chelsea', texto: 'Fim de jogo', tag: 'jogo-9', ids: ['9'], url: '/#/jogo/9' }]); assert.equal(montaEscala({ f: '', t: 'x', b: '' }, { id: '9', h: { sg: 'COV' }, a: { sg: 'CHE' } }).tag, 'jogo-9');
   assert.equal(monta(a.novos, [che('post', { pen: '3-4' })])[0].texto, 'Fim de jogo (pênaltis 3-4)'); assert.deepEqual(monta(compara({ 9: { gh: 0, ga: 1, s: 'in' } }, js).novos, js).map(m => [m.titulo, m.texto]), [['Coventry 0 - [2] Chelsea', "Fim de jogo\nPalmer 80'"]]);
   assert.equal(compara(a.estado, js).novos.length, 0); assert.equal(monta(a.novos, js, ['9']).length, 0);
-  assert.equal(compara({ 2: { gh: 1, ga: 0, s: 'in' } }, [{ ...man, s: 'post', ok: true }]).novos.length, 0); assert.equal(compara(E, [che('post', { ok: false })]).novos.length, 0);
+  assert.equal(compara(E, [che('post', { ok: false })]).novos.length, 0);
 });
 test('gol no último lance sem autor: o fim não se perde', () => {
   const js = [che('post', { gols: [] })], a = compara({ 9: { gh: 0, ga: 1, s: 'in' } }, js); assert.equal(a.novos.length, 0); assert.deepEqual(compara(a.estado, js).novos.map(x => x.tipo), ['fim', 'gol']);
@@ -71,5 +71,28 @@ test('escalação: espera os 11, respeita silenciado e acorda 80 min antes', () 
   assert.equal(leEscala({}), null); assert.equal(leEscala({ rosters: [{ team: { id: '363' }, roster: r.slice(3) }] }), null);
   const e = leEscala({ rosters: [{ team: { id: '388' }, roster: [] }, { team: { id: '363' }, formation: '4-2-3-1', roster: r }] }), j = che('pre', { d: Date.UTC(2026, 11, 27, 14), h: { id: '388', n: 'Coventry', sg: 'COV' }, a: { id: '363', n: 'Chelsea', sg: 'CHE' } }), m = montaEscala(e, j);
   assert.equal(m.titulo, 'COV x CHE (4-2-3-1)'); assert.equal(m.texto, 'T0\nT1, T2, T3, T4\nT5, T6\nT7, T8, T9\nT10\nBanco: Palmer'); assert.equal(montaEscala(e, j, ['9']), null);
-  const M = 6e4; assert.equal(proxima([j], j.d - 100 * M), j.d - 80 * M); assert.equal(proxima([j], j.d - 70 * M), j.d - 69 * M); assert.equal(proxima([j], j.d - 70 * M, {}, '9'), j.d - M);
+  const M = 6e4; assert.equal(proxima([j], j.d - 100 * M), j.d - 80 * M); assert.equal(proxima([j], j.d - 70 * M), j.d - 69 * M); assert.equal(proxima([j], j.d - 70 * M, {}, ['363'], ['9:363']), j.d - M);
+});
+// 3 times: cada aparelho com o seu, e só com o que pediu.
+const L3 = { ...J('30', 'Capivariano', 'Palmeiras', 0, 1, [G('2029', 'V. Roque', "8'")]), l: 'bra.camp.paulista', h: { id: '17635', n: 'Capivariano' }, a: { id: '2029', n: 'Palmeiras' } };
+const outro = { ...J('31', 'Santos', 'Guarani', 1, 0, [G('h31', 'Neymar', "5'")]), l: 'bra.camp.paulista' }, br = { ...J('32', 'Flamengo', 'Bahia', 1, 0, [G('h32', 'Pedro', "9'")]), l: 'bra.1' }, ingl = { ...man, l: 'eng.1', gh: 2, gols: [...man.gols, G('h2', 'Cunha', "30'")] };
+const zero = { 30: { gh: 0, ga: 0, s: 'in' }, 31: { gh: 0, ga: 0, s: 'in' }, 32: { gh: 0, ga: 0, s: 'in' }, 2: { gh: 1, ga: 0, s: 'in' } };
+const chega = a => { const js = [L3, outro, br, ingl]; return monta(filtra(compara(zero, js).novos, js, a), js, a.mudos).map(m => m.ids[0]); };
+test('campeonato inteiro: só os campeonatos do time escolhido', () => {
+  assert.deepEqual(chega({ time: 'pal', modo: 'todos' }), ['30', '31', '32']); assert.deepEqual(chega({ time: 'cap', modo: 'todos' }), ['30', '31']); assert.deepEqual(chega({ time: 'che', modo: 'todos' }), ['2']);
+});
+test('só o time: nada dos outros jogos, e silenciado continua valendo', () => {
+  assert.deepEqual(chega({ time: 'pal', modo: 'time' }), ['30']); assert.deepEqual(chega({ time: 'che', modo: 'time' }), []); assert.deepEqual(chega({ time: 'pal', modo: 'time', mudos: ['30'] }), []);
+});
+test('aparelho inscrito antes das opções: segue no Chelsea com a Premier League inteira', () => {
+  assert.deepEqual(chega({ mudos: [] }), ['2']); assert.deepEqual(times([{}, { time: 'pal' }, { time: 'pal' }]).map(t => t.id), ['363', '2029']);
+});
+test('fim de jogo: só do time acompanhado, mesmo no campeonato inteiro', () => {
+  const fim = (j, id) => { const js = [{ ...j, s: 'post', ok: true }], { novos } = compara({ [id]: { gh: j.gh, ga: j.ga, s: 'in' } }, js); return a => filtra(novos, js, a).length; };
+  const v = fim(L3, 30), o = fim(ingl, 2);
+  assert.deepEqual([v({ time: 'pal', modo: 'time' }), v({ time: 'pal', modo: 'todos' }), v({ time: 'cap', modo: 'todos' }), v({ time: 'che', modo: 'todos' })], [1, 1, 1, 0]);
+  assert.deepEqual([o({ time: 'che', modo: 'todos' }), o({ time: 'che', modo: 'time' }), o({}), o({ time: 'pal', modo: 'todos' })], [0, 0, 0, 0]);
+});
+test('jogo entre 2 times seguidos: espera a escalação de cada um', () => {
+  const M = 6e4, d = Date.UTC(2027, 0, 9, 23, 30), j = { ...L3, s: 'pre', d }, ids = ['2029', '17635']; assert.equal(proxima([j], d - 70 * M, {}, ids, ['30:2029']), d - 69 * M); assert.equal(proxima([j], d - 70 * M, {}, ids, ['30:2029', '30:17635']), d - M);
 });

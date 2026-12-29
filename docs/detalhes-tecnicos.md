@@ -5,13 +5,16 @@
 ## Por baixo
 O app é HTML, CSS e JavaScript puros, e busca os dados direto na ESPN. O aviso de gol é um serviço pequeno no Cloudflare: olha o placar a cada 15 s com bola rolando e dorme até o próximo jogo.
 
-Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A chave que assina os avisos nasce dentro do Cloudflare e não está neste repositório.
+Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso e os jogos silenciados. A chave que assina os avisos nasce dentro do Cloudflare e não está neste repositório.
 
 | Arquivo | Função |
 |---|---|
 | `app/app.js` | Telas, navegação e ritmo de atualização |
 | `app/dados.js` | Busca, cache e contas |
 | `app/avisos.js`, `app/sw.js` | Ligar o aviso e mostrar a notificação |
+| `app/times.js` | Os 3 times, os campeonatos de cada um e os logos. O vigia lê o mesmo arquivo |
+| `app/escolhas.js` | O que a pessoa escolheu neste celular: time, tema e "lembrar" |
+| `app/perguntas.js` | As 3 perguntas da 1ª abertura e as janelas do sino e da engrenagem |
 | `app/nomes.js` | Nomes curtos dos times |
 | `app/fotos.js` | Liga cada jogador à foto dele. Refaça com `npm run fotos` quando a janela de transferências fechar |
 | `icones/` | Desenhos do ícone. O app usa o 2, Costas |
@@ -22,8 +25,10 @@ Ele guarda só o endereço de aviso de cada aparelho e os jogos silenciados. A c
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
 | `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz esse arquivo às 9h e às 23h |
 | `functions/api/` | Liga o site ao vigia |
-| `testes/` | Testes do aviso, da escalação e do jogo do topo: `npm run teste` |
-| `app/rodadas.js` | Rodada oficial dos 380 jogos de 2026-27 |
+| `testes/` | Testes do aviso, do vigia, da escalação e do jogo do topo: `npm run teste` |
+| `app/rodadas.js` | Rodada oficial dos 380 jogos da Premier League de 2026-27 |
+| `app/rodadas-br.js` | Rodada dos jogos do Paulista e do Brasileirão de 2027. Refaça todo ano com `node scripts/rodadas-br.mjs ANO`, assim que a tabela sair |
+| `app/logos/` | Escudo do Capivariano, que a ESPN não tem, e logo do Paulistão 2027. Os 2 vieram da Wikipédia |
 | [`DESIGN.md`](../DESIGN.md) | Identidade visual |
 | `mockups.html` | As 3 opções de visual do começo |
 | `mockup-lances.html` | As 2 opções da tela do jogo. O app usa a B |
@@ -45,14 +50,24 @@ Depois abra http://localhost:8787. Só abre neste computador.
 São 2 partes, as duas no plano grátis do Cloudflare:
 
 - **Site (Cloudflare Pages):** ligado a este repositório. Todo envio pra `main` publica sozinho.
-- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando mudar algo em `servidor/`, `app/campo.js` ou `app/nomes.js`:
+- **Vigia dos gols (Cloudflare Worker `camisa-12-avisos`):** sem endereço público. Só precisa publicar quando mudar algo em `servidor/`, `app/campo.js`, `app/nomes.js` ou `app/times.js`:
 
       npx wrangler login
       npm run publicar:avisos
 
+Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como o time e o tipo de aviso), publique o vigia primeiro e o site depois. Na ordem contrária, o vigia antigo ignora a escolha e a pessoa recebe avisos que não pediu até abrir o app de novo.
+
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
+- Tabela, gráfico e estatísticas só existem pra Premier League. Com Palmeiras ou Capivariano, o app mostra Início e a página do time.
+- Todo ano: trocar o logo do Paulistão em `app/times.js` e refazer `rodadas-br.js`. Sem isso, a rodada sai da ordem dos jogos, e jogo adiado pode cair na rodada errada.
+- Mata-mata do Paulista aparece como Quartas, Semifinal e Final, depois da última rodada. Com um jogo dele silenciado, os confrontos seguintes daqueles 2 times ficam escondidos.
+- O vigia manda até 35 avisos por volta, porque o plano grátis aceita 50 chamadas. O resto da fila sai 1 segundo depois.
+- Se houver jogo silenciado no campeonato, o cartão de posição do Palmeiras e do Capivariano some até ele ser reativado.
+- "Campeonato inteiro" são os gols de todos os jogos da Premier League (Chelsea), do Paulista e do Brasileirão (Palmeiras) ou do Paulista (Capivariano), mais escalação e fim de jogo do time. Jogo de copa avisa só o do time.
+- Trocar de time no app troca também o time dos avisos daquele aparelho.
+- No iPhone, o app da Tela de Início guarda as escolhas separado do Safari, por isso pergunta de novo.
 - A maioria dos rankings de jogadores vem direto da Premier League. Finalizações, passes certos e clean sheets vêm da ESPN, que demora mais pra somar um jogo.
 - Chances perdidas só existe na ficha de cada jogador na ESPN, cerca de 450 pedidos. Por isso vem de um arquivo refeito 2 vezes por dia no GitHub. A tela mostra a data.
 - A escalação é procurada 1 vez por minuto, a partir de 80 minutos antes do jogo. O aviso sai quando a ESPN publica os 11.
@@ -61,15 +76,15 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Gol anulado aparece na tela do jogo e não toca no celular. O do VAR vem da ESPN, com o autor; se ela não trouxer, vale o registro da Premier League, só com o time. O do árbitro vem da Premier League, que informa quem estava impedido e não quem chutou; por isso o cartão mostra o time. Em copa, só aparece o do VAR.
 - O xG do jogo vem da ESPN. Jogo sem esse dado, como os amistosos, fica sem a linha.
 - A fonte da Premier League também não é oferecida oficialmente a apps de fora.
-- Escalação e fim de jogo avisam só do Chelsea.
+- Escalação e fim de jogo avisam só do time escolhido.
 - O aviso aceita até 30 aparelhos, e só entra quem recebe o aviso de teste.
 - A ESPN não oferece essa fonte oficialmente. Ela pode mudar ou sair do ar sem aviso.
 - As fotos ficam no site da Premier League. Jogador sem foto lá, ou recém-chegado, aparece só com o número.
 - Não tem nota de jogador: a do SofaScore é cálculo próprio deles.
 - Clean sheet de goleiro vem da ficha de cada um. Quando a fonte não credita um jogo a ninguém, a soma dos goleiros fica menor que a do time.
 - `rodadas.js` vale pra 2026-27. Na temporada seguinte o app numera pela ordem dos jogos, e jogo adiado pode cair na rodada errada até o arquivo ser refeito. Fonte: openfootball/football.json.
-- `nomes.js` tem os nomes curtos dos 20 times desta temporada. Os que subirem aparecem com o nome da ESPN.
-- Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. No do Chelsea entram também a escalação e o fim de jogo. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
+- `nomes.js` tem os nomes curtos dos 20 times da Premier League. Os outros aparecem com o nome da ESPN.
+- Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. No do time escolhido entram também a escalação e o fim de jogo. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
 - Gol anulado não toca. Se a notificação do jogo estiver na tela, o placar dela se corrige em silêncio; se você já limpou, nada aparece.
 - Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
 - O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.

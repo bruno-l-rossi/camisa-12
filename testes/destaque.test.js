@@ -32,3 +32,7 @@ test('fim de temporada e agenda vazia', () => {
   assert.equal(topo(fim, '2027-06-01T12:00Z', 'new'), 'ips');
   assert.equal(topo([], '2027-06-01T12:00Z'), undefined);
 });
+test('resultado com mais de 7 dias dá lugar ao próximo, mesmo longe', () => {
+  const v = [jogo('final', '2026-12-12T17:00Z', 'post'), jogo('estreia', '2027-01-09T23:30Z', 'pre')];
+  assert.equal(topo(v, '2026-12-19T16:59Z'), 'final'); assert.equal(topo(v, '2026-12-19T17:01Z'), 'estreia');
+});
