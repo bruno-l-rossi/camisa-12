@@ -28,6 +28,8 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Ver os rankings:** gols, assistências, desarmes e outros, de jogadores e de times.
 - **Ver o raio-x do time:** a posição dele no campeonato em cada número, do ataque à disciplina.
 
+As estatísticas têm a mesma troca de campeonato da Tabela: jogadores, times e raio-x do seu time em cada liga e copa.
+
 Sem internet, o app abre com os últimos jogos e tabelas que você viu. As estatísticas precisam de sinal.
 
 Até o 1º jogo do campeonato novo, a tabela e as estatísticas mostram a edição do ano passado.

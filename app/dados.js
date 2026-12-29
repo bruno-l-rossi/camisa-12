@@ -282,7 +282,11 @@ async function nomeJog(i, l) { if (!nomesJ[i]) { nomesJ[i] = (await pega(`${nucl
 async function lote(xs, f, n = 6) { const out = Array(xs.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < xs.length) { const k = i++; try { out[k] = await f(xs[k]); } catch { out[k] = null; } } })); return out; }
 // Nos primeiros dias do campeonato a fonte ainda não tem a página de números e responde 404.
 export const semAinda = e => e.message === 'HTTP 404';
-const lideres = l => pega(`${nucleo(l)}/types/1/leaders?limit=50`, 600);
+// Nas copas, o ranking da edição inteira fica no tipo 0; o tipo 1 é a 1ª fase, e em algumas nem existe.
+const tipo = l => copa(l) ? 0 : 1, lideres = l => pega(`${nucleo(l)}/types/${tipo(l)}/leaders?limit=50`, 600);
+// Números das copas prontos no arquivo do site (scripts/numeros-copas.mjs). Sem ele, ou no ano errado, vai direto na fonte.
+export const somaCopa = async l => copa(l) ? pega('/numeros-copas.json', 600).then(r => r[base(l)]?.ano === temporada(l) ? r[base(l)] : null).catch(() => null) : null;
+export function naCopa(l) { const js = todos(l).filter(j => j.ok && !parado(j) && j.gh != null), { ids, fase } = M.alcance(base(l), js); return { fase, ids: js.some(meu) && !ids.includes(eu) ? [...ids, eu] : ids }; }
 
 // Mesma conta nas 2 fontes: usa a Premier League, que soma o jogo antes. Finalizações e passes certos contam diferente lá, então ficam na ESPN.
 const OFI = { goalsLeaders: ['goals', 'goals'], assistsLeaders: ['goal_assists', 'goalAssists'], shotsOnTarget: ['shots_on_target_inc_goals', 'shotsOnTargetIncGoals'], saves: ['saves_made', 'savesMade'], foulsSuffered: ['total_fouls_won', 'totalFoulsWon'], foulsCommitted: ['total_fouls_conceded', 'totalFoulsConceded'], yellowCards: ['yellow_cards', 'yellowCards'], redCards: ['total_red_cards', 'totalRedCards'] };
@@ -292,6 +296,7 @@ export async function ranking(cat, l = 'eng.1') {
     const [o, k] = OFI[cat], v = (await lista(o, 40)).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], v: s[k] || 0, x: ['goals', 'goal_assists'].includes(o) ? s.appearances || 0 : 0 })).filter(x => x.t && x.v > 0);
     if (v.length >= 5) return v.slice(0, 20);
   } catch (e) { console.warn('ranking oficial', e.message); }
+  const sc = await somaCopa(l), kc = cat.replace('Leaders', ''); if (sc?.js) return sc.js.filter(x => x[kc] > 0).sort((a, b) => b[kc] - a[kc] || a.j - b.j).slice(0, 20).map(x => ({ n: x.n, t: x.t, v: x[kc], x: /Leaders/.test(cat) ? x.j : 0 }));
   const ls = (await lideres(l)).categories.find(c => c.name === cat)?.leaders.filter(x => x.value > 0).slice(0, 20) || [];
   const r = await lote(ls, async x => ({ n: await nomeJog(id(x.athlete, 'athletes'), l), t: id(x.team, 'teams'), v: x.value, x: +(x.displayValue.match(/Matches: (\d+)/)?.[1] || 0) }));
   if (ls.length && !r.some(Boolean)) throw new Error('sem dados');
@@ -300,26 +305,46 @@ export async function ranking(cat, l = 'eng.1') {
 const numeros = async u => { const o = {}; for (const c of (await pega(u, 1800)).splits.categories) for (const s of c.stats) o[s.name] = s.value ?? parseFloat(s.displayValue); return o; };
 // A fonte não tem ranking de clean sheets: soma pela ficha de cada goleiro que já fez defesa na temporada.
 export async function goleiros(l = 'eng.1') {
+  const sc = await somaCopa(l); if (sc?.cs) return sc.cs;
+  // O arquivo da liga já traz os goleiros. Na Premier League, a lista de defesas diz os jogos sem sofrer gol num pedido só.
+  if (ARQ[base(l)]) { const g = (await jogadores('cs', l).catch(() => null))?.js.filter(x => x.cs > 0); if (g?.length) return g.map(x => ({ n: x.n, t: x.t, v: x.cs, x: x.j })).sort((a, b) => b.v - a.v || a.x - b.x); }
+  if (l === 'eng.1') try { const g = (await lista('saves_made', 60)).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], v: s.cleanSheets || 0, x: s.appearances || 0 })).filter(x => x.t && x.v); if (g.length > 4) return g.sort((a, b) => b.v - a.v || a.x - b.x); } catch (e) { console.warn('ranking oficial', e.message); }
   const ls = (await lideres(l)).categories.find(c => c.name === 'saves')?.leaders.filter(x => x.value > 0) || [];
-  const r = await lote(ls, async x => { const i = id(x.athlete, 'athletes'), s = await numeros(`${nucleo(l)}/types/1/athletes/${i}/statistics`); return { n: await nomeJog(i, l), t: id(x.team, 'teams'), v: s.cleanSheet || 0, x: s.appearances || 0 }; });
+  const r = await lote(ls, async x => { const i = id(x.athlete, 'athletes'), s = await numeros(`${nucleo(l)}/types/${tipo(l)}/athletes/${i}/statistics`); return { n: await nomeJog(i, l), t: id(x.team, 'teams'), v: s.cleanSheet || 0, x: s.appearances || 0 }; });
   if (ls.length && !r.some(Boolean)) throw new Error('sem dados');
   return r.filter(x => x && x.v > 0).sort((a, b) => b.v - a.v || a.x - b.x);
 }
 export async function numerosTimes(l = 'eng.1') {
-  let falta = 0; const ts = (await classificacao(l)).map(t => t.id), r = await lote(ts, async i => ({ id: i, s: await numeros(`${nucleo(l)}/types/1/teams/${i}/statistics`).catch(e => { if (semAinda(e)) falta++; throw e; }) }));
+  const sc = await somaCopa(l); if (sc?.times) return Object.entries(sc.times).map(([id, x]) => ({ id, s: { ...x } }));
+  let falta = 0; const ts = copa(l) ? naCopa(l).ids : (await classificacao(l)).map(t => t.id); if (!ts.length) throw new Error('HTTP 404');
+  const r = await lote(ts, async i => ({ id: i, s: await numeros(`${nucleo(l)}/types/1/teams/${i}/statistics`).catch(e => { if (semAinda(e)) falta++; throw e; }) }));
   if (!r.some(Boolean)) throw new Error(falta ? 'HTTP 404' : 'sem dados');
   // No Paulista a fonte soma errado os jogos sem sofrer gol (24 em 9 jogos): conta pelos placares, com o mata-mata.
   if (l !== 'eng.1') for (const x of r) if (x) x.s.cleanSheet = todos(l).filter(j => j.ok && !parado(j) && ((j.h.id === x.id && j.ga === 0) || (j.a.id === x.id && j.gh === 0))).length;
+  // Copa sem o arquivo do site: jogos e gols pelos placares, e fora o que a fonte conta pela metade.
+  if (copa(l)) for (const x of r) if (x) { const js = todos(l).filter(j => j.ok && !parado(j) && j.gh != null && [j.h.id, j.a.id].includes(x.id)); x.s.jogos = js.length; x.s.totalGoals = js.reduce((n, j) => n + (j.h.id === x.id ? j.gh : j.ga), 0); for (const k of M.FURO[base(l)] || []) delete x.s[k]; }
   // Posse e escanteios do Paulista vêm zerados no total: o arquivo do site soma a ficha de cada jogo.
   const ts2 = base(l) === 'bra.camp.paulista' && await pega(ARQ[base(l)], 600).then(x => x.ano === temporada(l) && x.ts).catch(() => null);
   if (ts2) for (const x of r) { const y = x && ts2[x.id]; if (y) Object.assign(x.s, { possessionPct: y.posse, wonCorners: y.esc, jogosEsc: y.j }); }
   return r.filter(Boolean);
 }
+// Edição passada só é baixada quando a pessoa abre: sem jogos no celular, vale que começou e que o time jogou.
+const passada = l => l.includes('@') && !todos(l).length;
+export const comecou = l => passada(l) || todos(l).some(j => j.ok && !parado(j)), jogou = l => passada(l) || todos(l).some(j => j.ok && !parado(j) && meu(j));
+// Rankings de jogador que têm número neste campeonato; os outros nem aparecem. Na Premier League tem todos.
+export async function comDados(l) {
+  if (l === 'eng.1') return null; const v = new Set(), sc = await somaCopa(l), js = (await jogadores('ga', l).catch(() => null))?.js || [];
+  if (sc?.js) for (const x of sc.js) for (const k in x) if (!['n', 't', 'j'].includes(k) && x[k] > 0) v.add(k);
+  if (!sc?.js) for (const c of (await lideres(l)).categories) if (c.leaders.some(x => x.value > 0)) v.add(c.name.replace('Leaders', ''));
+  if (sc?.cs ? sc.cs.length : v.has('saves')) v.add('cs'); if (js.some(x => x.g + x.a > 0)) v.add('ga').add('gan'); for (const k of ['cp', 'de', 'it', 'dg']) if (js.some(x => x[k] > 0)) v.add(k);
+  return v;
+}
 // Rankings de jogadores. Vêm prontos da Premier League; chances perdidas só existe no arquivo do site, que também serve de reserva.
-const ORD = { ga: ['goals', 'goal_assists'], de: ['tackles_won'], it: ['interceptions'], dg: ['duels_won'] }, DO = Object.fromEntries(Object.entries(PLT).map(([e, p]) => [p, e]));
+const ORD = { ga: ['goals', 'goal_assists'], gan: ['goals', 'goal_assists'], de: ['tackles_won'], it: ['interceptions'], dg: ['duels_won'] }, DO = Object.fromEntries(Object.entries(PLT).map(([e, p]) => [p, e]));
 const ARQ = { 'bra.camp.paulista': '/numeros-paulista.json', 'bra.1': '/numeros-brasileirao.json' };
 export async function jogadores(cat, l = 'eng.1') {
   if (ARQ[base(l)]) { const r = await pega(ARQ[base(l)], 600); return r.ano === temporada(l) ? r : { js: [] }; } // o arquivo pode ainda ser do ano anterior no começo do campeonato
+  if (copa(l)) { const s = await somaCopa(l); return { js: s?.ga || [], em: s?.em, corte: s?.corte }; }
   if (ORD[cat]) try {
     const v = (await Promise.all(ORD[cat].map(o => lista(o, ORD[cat].length > 1 ? 100 : 40)))).flat();
     const js = Object.values(Object.fromEntries(v.map(x => [x.playerMetadata.id, x]))).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], p: p.position?.[0], min: s.timePlayed || 0, j: s.appearances || 0, g: s.goals || 0, a: s.goalAssists || 0, de: s.tacklesWon || 0, dt: s.totalTackles || 0, it: s.interceptions || 0, dg: s.duelsWon || 0, du: s.duels || 0 }));

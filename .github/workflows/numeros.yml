@@ -1,4 +1,4 @@
-# Refaz app/numeros.json (Premier League), numeros-paulista.json e numeros-brasileirao.json na nuvem do GitHub, todo dia às 9h e às 23h de Brasília. O Cloudflare publica sozinho quando algum muda.
+# Refaz app/numeros.json (Premier League), numeros-paulista.json, numeros-brasileirao.json e numeros-copas.json na nuvem do GitHub, todo dia às 9h e às 23h de Brasília. O Cloudflare publica sozinho quando algum muda.
 name: Números dos jogadores
 on:
   schedule:
@@ -19,6 +19,9 @@ jobs:
       - run: node scripts/numeros.mjs
       - run: node scripts/numeros-br.mjs
         if: ${{ !cancelled() }}
+      - run: node scripts/numeros-copas.mjs
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
       - name: Envia se mudou
         if: ${{ !cancelled() }}
         run: |

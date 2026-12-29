@@ -1,5 +1,5 @@
 // Os times que o app acompanha. O vigia dos avisos lê este mesmo arquivo.
-// `ligas`: campeonatos inteiros, na ordem em que aparecem. `copas`: só na aba Tabela, sem estatística nem aviso dos outros times. `completo`: tem tabela e estatísticas no app.
+// `ligas`: campeonatos inteiros, na ordem em que aparecem. `copas`: na Tabela e nas Estatísticas, sem aviso dos outros times. `completo`: tem tabela e estatísticas no app.
 export const TIMES = {
   che: { id: '363', n: 'Chelsea', sub: 'Premier League', camp: 'da Premier League', ligas: ['eng.1'], copas: ['eng.fa', 'eng.league_cup'], completo: true },
   pal: { id: '2029', n: 'Palmeiras', sub: 'Paulista, Brasileirão e copas', camp: 'do Paulista e do Brasileirão', ligas: ['bra.camp.paulista', 'bra.1'], copas: ['conmebol.libertadores', 'bra.copa_do_brazil'] },

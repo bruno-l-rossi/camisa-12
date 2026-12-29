@@ -37,7 +37,7 @@ async function liga([l, nome, minimo]) {
       const s = {}; for (const c of (await pega(`${base}/types/1/athletes/${i}/statistics`)).splits.categories) for (const y of c.stats) s[y.name] = y.value || 0;
       if (!s.minutes) return null; // inscrito que não jogou
       const q = quem[i] || await pega(`${base}/athletes/${i}`).then(q => ({ n: q.displayName, p: q.position?.abbreviation || '' }));
-      return { i, n: q.n, t, p: q.p, min: s.minutes, j: s.appearances, g: s.totalGoals || 0, a: s.goalAssists || 0, de: s.effectiveTackles || 0, dt: s.totalTackles || 0, it: s.interceptions || 0, ...(s.duels > 0 && { cp: s.bigChanceMissed || 0, dg: s.duelsWon || 0, du: s.duels }) };
+      return { i, n: q.n, t, p: q.p, min: s.minutes, j: s.appearances, g: s.totalGoals || 0, a: s.goalAssists || 0, ...(/^G/.test(q.p) && s.cleanSheet > 0 && { cs: s.cleanSheet }), de: s.effectiveTackles || 0, dt: s.totalTackles || 0, it: s.interceptions || 0, ...(s.duels > 0 && { cp: s.bigChanceMissed || 0, dg: s.duelsWon || 0, du: s.duels }) };
     } catch (e) { falhas.push(`${i}: ${e.message}`); return null; }
   })).filter(Boolean).sort((x, y) => x.t - y.t || x.n.localeCompare(y.n));
   // Arquivo pela metade mostraria ranking errado: melhor manter o anterior. No começo do campeonato, pouca gente jogou ainda.

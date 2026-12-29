@@ -7,6 +7,14 @@ export const lugar = f => ORDEM.indexOf(fase(f));
 const COLUNAS = { 'bra.camp.paulista': FIM, 'eng.fa': ['fifth-round', ...FIM], 'eng.league_cup': ['fourth-round', ...FIM] };
 export const colunas = liga => COLUNAS[liga] || ['round-of-16', ...FIM];
 export const nomeFase = (f, liga) => colunas(liga)[0] === f ? (f === 'quarterfinals' ? 'Quartas' : 'Oitavas') : FASES[f] || f;
+// Números que a fonte conta só em parte dos jogos: a posição do time sairia errada. Em 2026, a Copa do Brasil não teve interceptações das oitavas em diante.
+export const FURO = { 'bra.copa_do_brazil': ['interceptions'], 'eng.fa': ['effectiveTackles', 'interceptions'] };
+// Times que entram nas estatísticas da copa: os que chegaram à fase em que os grandes entram. Antes dela, quem jogou a fase mais recente. `js`: só jogos encerrados.
+const DESDE = { 'conmebol.libertadores': 'group-stage', 'bra.copa_do_brazil': 'fifth-round', 'eng.fa': 'third-round', 'eng.league_cup': 'third-round' };
+export function alcance(liga, js) {
+  const f = Math.min(lugar(DESDE[liga]), Math.max(-1, ...js.map(j => lugar(j.f))));
+  return { ids: [...new Set(js.filter(j => lugar(j.f) >= f).flatMap(j => [j.h.id, j.a.id]))], fase: ORDEM[f] };
+}
 const vago = t => /^(TBD|TBA)\b|\b(Winner|Vencedor|Loser)\b/i.test(t.n || '');
 
 // 1 confronto por par de times em cada fase. `t[i]` é null enquanto a fonte não diz quem é o time.

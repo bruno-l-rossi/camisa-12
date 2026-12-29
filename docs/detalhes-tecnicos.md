@@ -24,7 +24,8 @@ Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
 | `app/numeros-paulista.json`, `app/numeros-brasileirao.json` | Desarmes, interceptações, duelos e chances perdidas dos 2 campeonatos. À mão: `node scripts/numeros-br.mjs`. Edição encerrada não é baixada de novo |
-| `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz os 3 arquivos às 9h e às 23h |
+| `app/numeros-copas.json` | Rankings e times da Libertadores, e jogos com ficha da Copa do Brasil. À mão: `node scripts/numeros-copas.mjs`. Sem jogo novo, não baixa nada |
+| `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz os 4 arquivos às 9h e às 23h |
 | `functions/api/` | Liga o site ao vigia |
 | `testes/` | Testes do aviso, do vigia, da escalação e do jogo do topo: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos da Premier League de 2026-27 |
@@ -62,7 +63,15 @@ Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como 
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
-- Estatísticas dos brasileiros são do Paulista e do Brasileirão. As copas ficam só na aba Tabela: a ESPN não tem ranking de jogadores da Libertadores.
+- Estatísticas das copas: `scripts/numeros-copas.mjs` monta `app/numeros-copas.json` às 9h e às 23h, com times, goleiros e gols + assistências. O app só lê esse arquivo. Sem ele, consulta a ESPN direto, com até 134 pedidos numa copa. Fora o G/A, os rankings de jogador da Copa do Brasil e das copas inglesas vêm da ESPN na hora.
+- Entre o fim de um jogo de copa e a próxima atualização, times, goleiros e G/A mostram os números de antes. A tela diz a hora deles.
+- Libertadores: o total da ESPN esquece as oitavas e as fases prévias, então o script soma a ficha de cada jogo. xG e duelos não têm ficha por jogo e ficam com o total incompleto, com aviso na tela. Chances perdidas e passes certos não existem.
+- Quem mudou de clube na Libertadores aparece no último, com tudo somado. Quando o mesmo código de jogador vai e volta entre 2 clubes, é erro da fonte e cada clube conta separado (em 2026, Matheus Pereira).
+- G/A por 90: nas copas, os minutos da Libertadores saem das substituições e expulsões de cada jogo, com até 3 minutos de diferença pra ESPN em 20 jogadores conferidos. Só entra quem tem 2 ou mais somados e cerca de um quarto dos minutos de quem mais jogou (mínimo de 90).
+- Estatística sem número no campeonato não aparece. A lista sai de `comDados`, em `dados.js`. Copa entra nas Estatísticas depois do 1º jogo, e o Raio-x depois do 1º jogo do time.
+- Copa do Brasil: as primeiras fases não têm ficha, então a média por jogo divide só pelos jogos que têm. Interceptações ficam de fora porque a fonte parou de contar nas oitavas de 2026. Na FA Cup, desarmes e interceptações também (`FURO`, em `chave.js`).
+- Times nas estatísticas de copa: quem jogou a fase de grupos (Libertadores), a 5ª fase (Copa do Brasil) ou a 3ª fase (copas inglesas). Antes dela, quem jogou a fase mais recente (`DESDE`, em `chave.js`). Confira se a Copa do Brasil mudar de formato.
+- A ESPN recusa pedidos por alguns minutos quando recebe muitos. O script usa 4 por vez, para no 1º erro e mantém o arquivo anterior.
 - No Paulista, a ESPN não dá xG, duelos nem chances claras. Esses números não aparecem. Posse e escanteios vêm zerados no total, então `numeros-br.mjs` soma a ficha de cada jogo, 2 vezes por dia. Os jogos sem sofrer gol dos times são contados pelos placares, porque a ESPN soma errado.
 - As estatísticas do Paulista contam o mata-mata. A tabela conta só a 1ª fase.
 - Rodada do Brasileirão: a de 2026 vem do site da CBF. A de 2027 saiu da ordem dos jogos, porque a CBF só publicou 2 rodadas até 29/12/2026 (os 20 jogos batem). Rode `node scripts/rodadas-br.mjs 2027` de novo quando ela publicar tudo. Ano sem arquivo vai por semana no gráfico.

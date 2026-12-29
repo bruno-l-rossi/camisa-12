@@ -35,7 +35,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - O time escolhido sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
 - Cor do time na esquerda da tabela: 4 primeiros (Premier League), zona da Libertadores (Brasileirão: 7 em 2026, 5 em 2027) ou os 8 do mata-mata (Paulista). Vermelho: rebaixamento. No Capivariano, que já é vermelho, a faixa de cima é da cor do texto.
-- Troca de campeonato no topo, embaixo do título, em texto com linha embaixo do escolhido. Na Tabela entram também as copas, com o ano numa linha só, em cima dos nomes. Nas Estatísticas, só os campeonatos com números.
+- Troca de campeonato no topo, embaixo do título, em texto com linha embaixo do escolhido. Tabela e Estatísticas usam o mesmo topo, com as copas e o ano numa linha só, em cima dos nomes. Trocar numa vale na outra.
 - Mata-mata em chave numa tela, com escudo, sigla e placar somado. Quem perdeu fica apagado, e o caminho do time vai em linha grossa. Embaixo do confronto, 1 informação: "pên. 4-3", "ao vivo" ou a data do próximo jogo. Linha entre 2 fases só quando o cruzamento é certo.
 - 1ª fase ou Grupos e Mata-mata: 2 botões colados numa faixa só, pra não confundir com os filtros soltos de baixo.
 - Número que a fonte não tem naquele campeonato some da tela, em vez de aparecer zerado.
