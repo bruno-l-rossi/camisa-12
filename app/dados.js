@@ -4,7 +4,6 @@ import { RODADAS_BR, ANO_BR } from './rodadas-br.js';
 import { TIMES as ELENCO, LIGAS } from './times.js';
 import { NOMES, nome } from './nomes.js';
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
-const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1';
 export let time = ELENCO.che, eu = time.id; // o time da vez e o código dele na ESPN
 export { nome };
 const vistos = {}; // nome dos times que já apareceram em algum jogo
@@ -38,12 +37,15 @@ const agora = new Date();
 export const ano = agora.getMonth() >= 6 ? agora.getFullYear() : agora.getFullYear() - 1;
 // No Brasil a temporada é o ano do calendário. Da metade de dezembro em diante já vale a seguinte.
 const anoBr = new Date(+agora + 17 * 864e5).getFullYear();
-export const temporada = l => l === 'eng.1' ? ano : anoBr;
+// Campeonato é a liga da ESPN ('bra.1'). O do ano passado leva o ano junto ('bra.1@2026').
+export const base = l => l.split('@')[0];
+export const temporada = l => +l.split('@')[1] || (l === 'eng.1' ? ano : anoBr);
+const nucleo = l => `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${base(l)}/seasons/${temporada(l)}`;
 const mm = (a, ms) => ms.map(m => `${a}${String(m).padStart(2, '0')}`);
-const MESES = { 'eng.1': [...mm(ano, [8,9,10,11,12]), ...mm(ano + 1, [1,2,3,4,5])], 'bra.camp.paulista': mm(anoBr, [1,2,3,4]), 'bra.1': mm(anoBr, [1,2,3,4,5,6,7,8,9,10,11,12]) };
+const meses = l => ({ 'eng.1': [...mm(ano, [8,9,10,11,12]), ...mm(ano + 1, [1,2,3,4,5])], 'bra.camp.paulista': mm(temporada(l), [1,2,3,4]), 'bra.1': mm(temporada(l), [1,2,3,4,5,6,7,8,9,10,11,12]) })[base(l)];
 // Um armário por campeonato, com cópia no celular. Trocar de time não mistura nem apaga nada.
-const armarios = {}, K = l => l === 'eng.1' ? 'pc:jogos:' + ano : `pc:jogos:${l}:${anoBr}`;
-const arm = l => armarios[l] ||= (c => ({ jogos: new Map(Object.entries(c?.j || {}).map(([i, j]) => { for (const t of [j.h, j.a]) vistos[t.id] ||= t.n; return [i, { ...j, l, lg: LIGAS[l] }]; })), cheio: c?.t || 0 }))(le(K(l)));
+const armarios = {}, K = l => l === 'eng.1' ? 'pc:jogos:' + ano : `pc:jogos:${base(l)}:${temporada(l)}`;
+const arm = l => armarios[l] ||= (c => ({ jogos: new Map(Object.entries(c?.j || {}).map(([i, j]) => { for (const t of [j.h, j.a]) vistos[t.id] ||= t.n; return [i, { ...j, l, lg: LIGAS[base(l)] }]; })), cheio: c?.t || 0 }))(le(K(l)));
 export let atualizado = 0;
 
 const pens = cs => { const p = ['home', 'away'].map(l => cs.find(x => x.homeAway === l)?.shootoutScore); return p.every(x => x != null) ? p.join('-') : ''; };
@@ -58,21 +60,34 @@ export const parado = j => PARADO.test(j.st);
 export const semJogo = st => /POSTPONED|CANCELED/.test(st);
 export const rotulo = st => /POSTPONED/.test(st) ? 'Adiado' : /CANCELED/.test(st) ? 'Cancelado' : 'Interrompido';
 const fase = e => e.season?.slug || '';
-const guarda = (l, evs) => { for (const e of evs || []) { const j = compacta(e); arm(l).jogos.set(j.id, { ...j, l, lg: LIGAS[l], ...(l !== 'eng.1' && { f: fase(e) }) }); } };
+const guarda = (l, evs) => { for (const e of evs || []) { const j = compacta(e); arm(l).jogos.set(j.id, { ...j, l, lg: LIGAS[base(l)], ...(l !== 'eng.1' && { f: fase(e) }) }); } };
 const salva = l => grava(K(l), { t: arm(l).cheio, j: Object.fromEntries(arm(l).jogos) });
 export function escolheTime(k) { time = ELENCO[k] || ELENCO.che; eu = time.id; }
 
+// Devolve false se nada veio.
+async function traz(l, perto) {
+  const a = arm(l), tudo = !a.jogos.size || Date.now() - a.cheio > 432e5, lista = tudo ? meses(l) : meses(l).filter(m => perto.includes(m));
+  const r = await Promise.allSettled(lista.map(m => pega(`${SITE}/${base(l)}/scoreboard?dates=${m}&limit=200`, 60)));
+  const bons = r.filter(x => x.status === 'fulfilled'); bons.forEach(x => guarda(l, x.value.events));
+  if (lista.length && !bons.length) return false;
+  if (tudo && bons.length === lista.length) a.cheio = Date.now();
+  salva(l); return true;
+}
+// Campeonato encerrado não muda mais: baixa os jogos 1 vez e guarda no celular. Cópia feita antes do último jogo é baixada de novo.
+const conferidos = new Set();
+async function garante(l) {
+  if (!l.includes('@') || conferidos.has(l)) return; const a = arm(l), js = [...a.jogos.values()];
+  if (a.cheio && !js.some(j => (!j.ok && !parado(j)) || Date.parse(j.d) + 864e5 > a.cheio)) return;
+  a.cheio = 0; if (!await traz(l, []) && !js.length) throw new Error('sem dados'); if (a.cheio) conferidos.add(l);
+}
+// Tabelas e estatísticas do time: a deste ano depois do 1º jogo e, até lá, a do ano passado.
+export const tabelas = () => time.completo ? time.ligas : time.ligas.map(l => todos(l).some(j => j.ok && !parado(j)) ? l : `${l}@${anoBr - 1}`);
+// A que abre primeiro: o campeonato da vez ou, se ele não começou, o último que o time jogou.
+export function tabelaDaVez() { const v = tabelas(), a = v.filter(l => !l.includes('@')); return a.includes(liga()) ? liga() : a[0] || v.at(-1); }
 // Temporada inteira: 1 vez a cada 12 h. Fora disso, só os meses em volta de hoje.
 export async function carregaJogos() {
   const hoje = new Date(), chave = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}`, perto = [-6, 0, 6].map(d => chave(new Date(+hoje + d * 864e5)));
-  const ok = await Promise.all(time.ligas.map(async l => {
-    const a = arm(l), tudo = !a.jogos.size || Date.now() - a.cheio > 432e5, lista = tudo ? MESES[l] : MESES[l].filter(m => perto.includes(m));
-    const r = await Promise.allSettled(lista.map(m => pega(`${SITE}/${l}/scoreboard?dates=${m}&limit=200`, 60)));
-    const bons = r.filter(x => x.status === 'fulfilled'); bons.forEach(x => guarda(l, x.value.events));
-    if (lista.length && !bons.length) return false;
-    if (tudo && bons.length === lista.length) a.cheio = Date.now();
-    salva(l); return true;
-  }));
+  const ok = await Promise.all(time.ligas.map(l => traz(l, perto)));
   if (ok.includes(false)) throw new Error('sem dados');
   atualizado = Date.now();
 }
@@ -96,10 +111,12 @@ const MATA = { quarterfinals: [101, 'Quartas'], semifinals: [102, 'Semifinal'], 
 export const nomeRodada = r => Object.values(MATA).find(x => x[0] === +r)?.[1] || `${r}ª rodada`;
 // Mata-mata silenciado: o jogo da fase seguinte com um dos 2 times entregaria quem passou.
 const nf = j => MATA[j.f]?.[0] || 0, escondido = j => mudo(j.id) && !semJogo(j.st) && Date.parse(j.d) < Date.now();
-const entrega = (m, j) => m.l === j.l && nf(j) > nf(m) && [j.h.id, j.a.id].some(i => i === m.h.id || i === m.a.id);
+const entrega = (m, j) => m.l === j.l && nf(j) > nf(m) && (!nf(m) || [j.h.id, j.a.id].some(i => i === m.h.id || i === m.a.id));
+// Jogo silenciado da última rodada da 1ª fase: os confrontos do mata-mata diriam quem se classificou.
+const ultima = j => { if (!j.l || nf(j)) return false; const v = todos(j.l); return v.some(nf) && Date.parse(j.d) > Math.max(...v.filter(x => !nf(x) && !parado(x)).map(x => Date.parse(x.d))) - 1728e5; };
 export function rodadas(l = liga()) {
-  const out = {}, n = {}, fixa = l === 'eng.1' ? ano === TEMPORADA && RODADAS : temporada(l) === ANO_BR && RODADAS_BR[l];
-  const js = todos(l), ms = js.filter(j => nf(j) && escondido(j));
+  const out = {}, n = {}, fixa = l === 'eng.1' ? ano === TEMPORADA && RODADAS : temporada(l) === ANO_BR && RODADAS_BR[base(l)];
+  const js = todos(l), ms = js.filter(j => escondido(j) && (nf(j) || ultima(j)));
   for (const j of js) {
     if (ms.some(m => entrega(m, j))) continue;
     if (MATA[j.f]) { (out[MATA[j.f][0]] ||= []).push(j); continue; }
@@ -131,7 +148,7 @@ export async function agenda() {
   return [...m.values()].sort((x, y) => x.d < y.d ? -1 : 1);
 }
 // Jogo de copa ou mata-mata silenciado: a fase seguinte na agenda entregaria quem passou.
-export const semPista = xs => { const ms = xs.filter(j => (!j.l || nf(j)) && escondido(j)); return xs.filter(j => !ms.some(m => m.l ? entrega(m, j) : m.lg === j.lg && j.d > m.d)); };
+export const semPista = xs => { const ms = xs.filter(j => escondido(j) && (!j.l || nf(j) || ultima(j))); return xs.filter(j => !ms.some(m => m.l ? entrega(m, j) : m.lg === j.lg && j.d > m.d)); };
 // Escalação oficial, com a linha e o lado de cada titular. Sem resposta em 3 s, ou fora da Premier League, devolve null e vale a da ESPN.
 const PL = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api', PLT = { 359:3,382:43,331:36,364:14,362:7,357:2,337:94,306:88,361:4,363:8,367:6,349:91,393:17,368:11,366:56,388:9,370:54,373:40,384:31,360:1 };
 const ate3s = f => Promise.race([f().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
@@ -155,88 +172,101 @@ export async function xg(liga, id, casa) {
 }
 export const resumo = (id, seg = 12) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
 
-export async function classificacao() {
-  const of = await oficial(); if (!escondidos().length) return of;
+export async function classificacao(l = time.ligas[0]) {
+  await garante(l); const of = await oficial(l); if (!escondidos(l).length) return of;
   // Com jogo silenciado, refaz a tabela sem ele. Mantém punição de pontos, se houver.
-  const t = vazia(); for (const j of feitos()) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); }
+  const t = vazia(l); for (const j of feitos(l)) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); }
   for (const o of of) if (t[o.id]) t[o.id].pt += o.pt - (3 * o.v + o.e);
-  return ordena(Object.values(t));
+  return ordena(Object.values(t), l);
 }
-// Posição e pontos de todos os times ao fim de cada rodada, somando os resultados já conhecidos.
-export function posicoes() {
-  const rs = rodadas(), t = vazia(), out = [];
-  for (const r of Object.keys(rs).map(Number).sort((a, b) => a - b)) {
-    const v = rs[r].filter(j => j.ok && j.gh != null && !parado(j) && !mudo(j.id)); if (!v.length) break;
-    for (const j of v) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); }
-    out.push({ r, meia: v.length < rs[r].length, t: Object.fromEntries(ordena(Object.values(t)).map(x => [x.id, { pos: x.pos, pt: x.pt }])) });
+// A rodada de cada jogo é conhecida? No Brasileirão do ano passado, os adiamentos embaralharam a ordem e a fonte não diz a rodada.
+export const porRodada = l => !(base(l) === 'bra.1' && temporada(l) !== ANO_BR);
+// Posição e pontos de todos os times ao fim de cada rodada, somando os resultados já conhecidos. Sem a rodada, ao fim de cada semana.
+export function posicoes(l = time.ligas[0], of = []) {
+  const cont = j => j.ok && j.gh != null && !parado(j) && !mudo(j.id), t = vazia(l), out = [];
+  const joga = v => { for (const j of v) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); } }, foto = x => out.push({ ...x, t: Object.fromEntries(ordena(Object.values(t), l, of).map(x => [x.id, { pos: x.pos, pt: x.pt }])) });
+  if (!porRodada(l)) {
+    const sm = {}; for (const j of feitos(l)) (sm[Math.floor((Date.parse(j.d) - 108e5) / 864e5 + 3) / 7 | 0] ||= []).push(j); // semana de segunda a domingo, no horário de Brasília
+    for (const v of Object.values(sm)) { joga(v); foto({ d: v.at(-1).d }); }
+    return out;
   }
+  const rs = rodadas(l);
+  for (const r of Object.keys(rs).map(Number).filter(r => r < 100).sort((a, b) => a - b)) { const v = rs[r].filter(cont); if (!v.length) break; joga(v); foto({ r, meia: v.length < rs[r].length }); }
   return out;
 }
-// Cartão de posição dos times brasileiros: o campeonato da vez, se já começou, ou o último que o time terminou.
+// Cartão de posição dos times brasileiros, com a mesma tabela que abre na aba Tabela.
 export async function posicaoBr() {
-  const l0 = liga(), v = [[l0, anoBr], ...time.ligas.filter(l => l !== l0).map(l => [l, anoBr]), ...[...time.ligas].reverse().map(l => [l, anoBr - 1])], quem = eu;
-  for (const [l, a] of v) {
-    if (a === anoBr && escondidos(l).length) return null; // a posição entregaria o jogo silenciado
-    let t; try { t = (await pega(`https://site.api.espn.com/apis/v2/sports/soccer/${l}/standings?season=${a}`, 60)).children.flatMap(c => c.standings.entries).find(e => e.team.id === quem); } catch { continue; }
-    const s = Object.fromEntries((t?.stats || []).map(x => [x.name, x.value]));
-    if (s.gamesPlayed > 0) return { pos: s.rank, pt: s.points, j: s.gamesPlayed, l, ano: a, fim: a < anoBr || !todos(l).some(j => !j.ok && !MATA[j.f]) };
-  }
-  return null;
+  const l = tabelaDaVez(), quem = eu; if (escondidos(l).length) return null; // a posição entregaria o jogo silenciado
+  try { const t = (await oficial(l)).find(x => x.id === quem); return t && t.j ? { pos: t.pos, pt: t.pt, j: t.j, l: base(l), ano: temporada(l), fim: l.includes('@') || !todos(l).some(j => !j.ok && !nf(j)) } : null; } catch { return null; }
 }
-async function oficial() {
-  const j = await pega('https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings', 60);
-  return j.children[0].standings.entries.map(e => { const s = Object.fromEntries(e.stats.map(x => [x.name, x.value]));
-    return { id: e.team.id, n: nome(e.team), pos: s.rank, j: s.gamesPlayed, v: s.wins, e: s.ties, d: s.losses, gp: s.pointsFor, gc: s.pointsAgainst, sg: s.pointDifferential, pt: s.points }; }).sort((a, b) => a.pos - b.pos);
+async function oficial(l) {
+  const j = await pega(`https://site.api.espn.com/apis/v2/sports/soccer/${base(l)}/standings${l === 'eng.1' ? '' : `?season=${temporada(l)}`}`, 60);
+  return j.children.flatMap(c => c.standings.entries).map(e => { const s = Object.fromEntries(e.stats.map(x => [x.name, x.value]));
+    return { id: e.team.id, n: vistos[e.team.id] = nome(e.team), pos: s.rank, j: s.gamesPlayed, v: s.wins, e: s.ties, d: s.losses, gp: s.pointsFor, gc: s.pointsAgainst, sg: s.pointDifferential, pt: s.points }; }).sort((a, b) => a.pos - b.pos);
 }
-const feitos = () => todos().filter(j => j.ok && j.gh != null && !parado(j) && !mudo(j.id));
+// Nome de todos os times do campeonato, sem baixar os jogos. Quem caiu não aparece nos jogos deste ano.
+export const nomesTimes = l => oficial(l).catch(() => {});
+// Jogos que contam na tabela. O mata-mata do Paulista fica de fora.
+const feitos = l => todos(l).filter(j => !nf(j) && j.ok && j.gh != null && !parado(j) && !mudo(j.id));
+// Mata-mata do Paulista por fase, na ordem, sem os confrontos que entregariam um jogo silenciado.
+export const mataMata = l => { const rs = rodadas(l); return Object.keys(rs).map(Number).filter(r => r > 100).sort((a, b) => a - b).map(r => [nomeRodada(r), rs[r]]); };
+export const mataOculto = l => todos(l).filter(nf).length > mataMata(l).flatMap(x => x[1]).length;
 // Jogos silenciados da liga que já começaram, ou seja, que dariam spoiler na tabela.
 export const escondidos = (l = null) => todos(l).filter(j => mudo(j.id) && !semJogo(j.st) && (j.s !== 'pre' || Date.parse(j.d) < Date.now()));
 const zera = (id, n) => ({ id, n, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pt: 0 });
 const soma = (x, p, c) => { x.j++; x.gp += p; x.gc += c; if (p > c) { x.v++; x.pt += 3; } else if (p === c) { x.e++; x.pt++; } else x.d++; };
-const ordena = xs => xs.map(x => ({ ...x, sg: x.gp - x.gc })).sort((a, b) => b.pt - a.pt || b.sg - a.sg || b.gp - a.gp || a.n.localeCompare(b.n)).map((x, i) => ({ ...x, pos: i + 1 }));
-const vazia = () => { const t = {}; for (const j of todos()) for (const x of [j.h, j.a]) t[x.id] ||= zera(x.id, x.n); return t; };
+// Empate em pontos: no Brasil vale primeiro o número de vitórias. Na Premier League, direto o saldo.
+// Empate em tudo: vale a ordem de `of`, a tabela oficial, que ainda olha confronto direto e cartões.
+const ordena = (xs, l, of = []) => { const lugar = x => of.find(o => o.id === x.id)?.pos || 0; return xs.map(x => ({ ...x, sg: x.gp - x.gc })).sort((a, b) => b.pt - a.pt || (base(l) !== 'eng.1' && b.v - a.v) || b.sg - a.sg || b.gp - a.gp || lugar(a) - lugar(b) || a.n.localeCompare(b.n)).map((x, i) => ({ ...x, pos: i + 1 })); };
+const vazia = l => { const t = {}; for (const j of todos(l)) for (const x of [j.h, j.a]) t[x.id] ||= zera(x.id, x.n); return t; };
 // Tabela só com jogos em casa ('h') ou fora ('a'), somada a partir dos resultados.
-export function parcial(lado) {
-  const t = vazia(); for (const j of feitos()) soma(t[j[lado].id], ...(lado === 'h' ? [j.gh, j.ga] : [j.ga, j.gh]));
-  return ordena(Object.values(t));
+export function parcial(lado, l = time.ligas[0]) {
+  const t = vazia(l); for (const j of feitos(l)) soma(t[j[lado].id], ...(lado === 'h' ? [j.gh, j.ga] : [j.ga, j.gh]));
+  return ordena(Object.values(t), l);
 }
-export const doTime = (id, lado) => feitos().filter(j => lado ? j[lado].id === id : j.h.id === id || j.a.id === id).map(j => { const c = j.h.id === id, p = c ? j.gh : j.ga, q = c ? j.ga : j.gh; return { j, p, q, r: p > q ? 'V' : p === q ? 'E' : 'D' }; });
+export const doTime = (id, lado, l = time.ligas[0]) => feitos(l).filter(j => lado ? j[lado].id === id : j.h.id === id || j.a.id === id).map(j => { const c = j.h.id === id, p = c ? j.gh : j.ga, q = c ? j.ga : j.gh; return { j, p, q, r: p > q ? 'V' : p === q ? 'E' : 'D' }; });
 
 const id = (ref, tipo) => ref?.$ref?.match(new RegExp(`/${tipo}/(\\d+)`))?.[1];
 const nomesJ = le('pc:nomes') || {};
-async function nomeJog(i) { if (!nomesJ[i]) { nomesJ[i] = (await pega(`${CORE}/seasons/${ano}/athletes/${i}`, 86400)).displayName; grava('pc:nomes', nomesJ); } return nomesJ[i]; }
+async function nomeJog(i, l) { if (!nomesJ[i]) { nomesJ[i] = (await pega(`${nucleo(l)}/athletes/${i}`, 86400)).displayName; grava('pc:nomes', nomesJ); } return nomesJ[i]; }
 async function lote(xs, f, n = 6) { const out = Array(xs.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < xs.length) { const k = i++; try { out[k] = await f(xs[k]); } catch { out[k] = null; } } })); return out; }
-const lideres = () => pega(`${CORE}/seasons/${ano}/types/1/leaders?limit=50`, 600);
+// Nos primeiros dias do campeonato a fonte ainda não tem a página de números e responde 404.
+export const semAinda = e => e.message === 'HTTP 404';
+const lideres = l => pega(`${nucleo(l)}/types/1/leaders?limit=50`, 600);
 
 // Mesma conta nas 2 fontes: usa a Premier League, que soma o jogo antes. Finalizações e passes certos contam diferente lá, então ficam na ESPN.
 const OFI = { goalsLeaders: ['goals', 'goals'], assistsLeaders: ['goal_assists', 'goalAssists'], shotsOnTarget: ['shots_on_target_inc_goals', 'shotsOnTargetIncGoals'], saves: ['saves_made', 'savesMade'], foulsSuffered: ['total_fouls_won', 'totalFoulsWon'], foulsCommitted: ['total_fouls_conceded', 'totalFoulsConceded'], yellowCards: ['yellow_cards', 'yellowCards'], redCards: ['total_red_cards', 'totalRedCards'] };
 const lista = (o, n) => pega(`${PL}/v3/competitions/8/seasons/${TEMPORADA}/players/stats/leaderboard?_sort=${o}:desc&_limit=${n}`, 60).then(x => x.data);
-export async function ranking(cat) {
-  if (OFI[cat]) try {
+export async function ranking(cat, l = 'eng.1') {
+  if (l === 'eng.1' && OFI[cat]) try {
     const [o, k] = OFI[cat], v = (await lista(o, 40)).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], v: s[k] || 0, x: ['goals', 'goal_assists'].includes(o) ? s.appearances || 0 : 0 })).filter(x => x.t && x.v > 0);
     if (v.length >= 5) return v.slice(0, 20);
   } catch (e) { console.warn('ranking oficial', e.message); }
-  const ls = (await lideres()).categories.find(c => c.name === cat)?.leaders.filter(x => x.value > 0).slice(0, 20) || [];
-  const r = await lote(ls, async x => ({ n: await nomeJog(id(x.athlete, 'athletes')), t: id(x.team, 'teams'), v: x.value, x: +(x.displayValue.match(/Matches: (\d+)/)?.[1] || 0) }));
+  const ls = (await lideres(l)).categories.find(c => c.name === cat)?.leaders.filter(x => x.value > 0).slice(0, 20) || [];
+  const r = await lote(ls, async x => ({ n: await nomeJog(id(x.athlete, 'athletes'), l), t: id(x.team, 'teams'), v: x.value, x: +(x.displayValue.match(/Matches: (\d+)/)?.[1] || 0) }));
   if (ls.length && !r.some(Boolean)) throw new Error('sem dados');
   return r.filter(Boolean);
 }
 const numeros = async u => { const o = {}; for (const c of (await pega(u, 1800)).splits.categories) for (const s of c.stats) o[s.name] = s.value ?? parseFloat(s.displayValue); return o; };
 // A fonte não tem ranking de clean sheets: soma pela ficha de cada goleiro que já fez defesa na temporada.
-export async function goleiros() {
-  const ls = (await lideres()).categories.find(c => c.name === 'saves').leaders.filter(x => x.value > 0);
-  const r = await lote(ls, async x => { const i = id(x.athlete, 'athletes'), s = await numeros(`${CORE}/seasons/${ano}/types/1/athletes/${i}/statistics`); return { n: await nomeJog(i), t: id(x.team, 'teams'), v: s.cleanSheet || 0, x: s.appearances || 0 }; });
-  if (!r.some(Boolean)) throw new Error('sem dados');
+export async function goleiros(l = 'eng.1') {
+  const ls = (await lideres(l)).categories.find(c => c.name === 'saves')?.leaders.filter(x => x.value > 0) || [];
+  const r = await lote(ls, async x => { const i = id(x.athlete, 'athletes'), s = await numeros(`${nucleo(l)}/types/1/athletes/${i}/statistics`); return { n: await nomeJog(i, l), t: id(x.team, 'teams'), v: s.cleanSheet || 0, x: s.appearances || 0 }; });
+  if (ls.length && !r.some(Boolean)) throw new Error('sem dados');
   return r.filter(x => x && x.v > 0).sort((a, b) => b.v - a.v || a.x - b.x);
 }
-export async function numerosTimes() {
-  const ts = (await classificacao()).map(t => t.id), r = await lote(ts, async i => ({ id: i, s: await numeros(`${CORE}/seasons/${ano}/types/1/teams/${i}/statistics`) }));
-  if (!r.some(Boolean)) throw new Error('sem dados');
+export async function numerosTimes(l = 'eng.1') {
+  let falta = 0; const ts = (await classificacao(l)).map(t => t.id), r = await lote(ts, async i => ({ id: i, s: await numeros(`${nucleo(l)}/types/1/teams/${i}/statistics`).catch(e => { if (semAinda(e)) falta++; throw e; }) }));
+  if (!r.some(Boolean)) throw new Error(falta ? 'HTTP 404' : 'sem dados');
+  // No Paulista a fonte soma errado os jogos sem sofrer gol (24 em 9 jogos): conta pelos placares, com o mata-mata.
+  if (l !== 'eng.1') for (const x of r) if (x) x.s.cleanSheet = todos(l).filter(j => j.ok && !parado(j) && ((j.h.id === x.id && j.ga === 0) || (j.a.id === x.id && j.gh === 0))).length;
   return r.filter(Boolean);
 }
 // Rankings de jogadores. Vêm prontos da Premier League; chances perdidas só existe no arquivo do site, que também serve de reserva.
 const ORD = { ga: ['goals', 'goal_assists'], de: ['tackles_won'], it: ['interceptions'], dg: ['duels_won'] }, DO = Object.fromEntries(Object.entries(PLT).map(([e, p]) => [p, e]));
-export async function jogadores(cat) {
+const ARQ = { 'bra.camp.paulista': '/numeros-paulista.json', 'bra.1': '/numeros-brasileirao.json' };
+export async function jogadores(cat, l = 'eng.1') {
+  if (ARQ[base(l)]) { const r = await pega(ARQ[base(l)], 600); return r.ano === temporada(l) ? r : { js: [] }; } // o arquivo pode ainda ser do ano anterior no começo do campeonato
   if (ORD[cat]) try {
     const v = (await Promise.all(ORD[cat].map(o => lista(o, ORD[cat].length > 1 ? 100 : 40)))).flat();
     const js = Object.values(Object.fromEntries(v.map(x => [x.playerMetadata.id, x]))).map(({ playerMetadata: p, stats: s }) => ({ n: p.name, t: DO[p.currentTeam?.id], p: p.position?.[0], min: s.timePlayed || 0, j: s.appearances || 0, g: s.goals || 0, a: s.goalAssists || 0, de: s.tacklesWon || 0, dt: s.totalTackles || 0, it: s.interceptions || 0, dg: s.duelsWon || 0, du: s.duels || 0 }));

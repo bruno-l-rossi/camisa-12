@@ -22,12 +22,12 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Receber avisos:** só do seu time (escalação, gols e fim de jogo), do campeonato inteiro ou nenhum. Dá pra mudar no sino. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
 
-Só com o Chelsea, por enquanto:
+- **Ver a tabela** do campeonato do seu time: geral, em casa e fora. No Paulista, o mata-mata vem embaixo. O Palmeiras tem 2 tabelas, e a troca fica no topo da tela.
+- **Comparar times no gráfico:** a posição do seu time e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
+- **Ver os rankings:** gols, assistências, desarmes e outros, de jogadores e de times.
+- **Ver o raio-x do time:** a posição dele no campeonato em cada número, do ataque à disciplina.
 
-- **Ver a tabela** da Premier League: geral, em casa e fora.
-- **Comparar times no gráfico:** a posição do Chelsea e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
-- **Ver os rankings:** gols, assistências, chances perdidas, desarmes, duelos e outros, de jogadores e de times.
-- **Ver o raio-x do Chelsea:** a posição dele entre os 20 times em 17 números.
+Até o 1º jogo do campeonato novo, a tabela e as estatísticas mostram a edição do ano passado.
 
 ## O que cada marca quer dizer
 
@@ -38,7 +38,7 @@ Só com o Chelsea, por enquanto:
 | Seta vermelha com minuto | Saiu do jogo |
 | Seta verde com minuto | Entrou no jogo |
 | Sino cortado no lugar do placar | Jogo silenciado |
-| Faixa azul na tabela | 4 primeiros |
+| Faixa na cor do time, na tabela (escura no Capivariano) | Premier League: 4 primeiros. Brasileirão: 5 primeiros. Paulista: os 8 que vão pro mata-mata |
 | Faixa vermelha na tabela | Zona de rebaixamento |
 
 No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem foi.

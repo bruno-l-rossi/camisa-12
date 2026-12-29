@@ -34,7 +34,10 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem disse "nenhum" não vê.
 - O time escolhido sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
-- Azul na esquerda da tabela: 4 primeiros. Vermelho: rebaixamento.
+- Cor do time na esquerda da tabela: 4 primeiros (Premier League), 5 primeiros (Brasileirão) ou os 8 do mata-mata (Paulista). Vermelho: rebaixamento. No Capivariano, que já é vermelho, a faixa de cima é da cor do texto.
+- Time com 2 campeonatos: a troca fica no topo, embaixo do título, em texto com linha embaixo do escolhido. Vale pra Tabela e pra Estatísticas. Com 1 campeonato, só o nome dele.
+- Número que a fonte não tem naquele campeonato some da tela, em vez de aparecer zerado.
+- Pênaltis do mata-mata entre parênteses, antes do placar.
 - Fundo da foto e número usam a cor do uniforme daquele jogo.
 - Ícone: as costas da camisa, gola em cima e o 12 grande em branco.
 - Rankings: os 3 primeiros em destaque, com escudo, nome e número maiores. O 1º é o maior.
@@ -42,7 +45,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões sempre à vista, do mais recente pro mais antigo. Gol em cartão com foto, gol anulado e pênalti perdido só com contorno vermelho. Trocas, amarelos, números secundários e mapa de chutes abrem no toque e ficam como a pessoa deixou.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.
-- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5. No escuro, Chelsea em #C3CCFF e os outros em #EE6416, #10BBA4, #B1DD74, #CD2E64 e #8555D6. As 2 paletas foram testadas pra daltonismo. A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
+- Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5. No escuro, Chelsea em #C3CCFF e os outros em #EE6416, #10BBA4, #B1DD74, #CD2E64 e #8555D6. As 2 paletas foram testadas pra daltonismo. No claro, a linha do Palmeiras é #006437 e a do Capivariano #C4161C, e o verde #1B6A00 vira #1230F5 pra não confundir (no Capivariano, #8B2D72 também vira #7A2A9A). No escuro, a linha do time é #DDF3E6 (Palmeiras) ou #FFD9D6 (Capivariano). A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
 - Mapa de chutes: forma diz o resultado (círculo cheio, vazado, com cruz, quadrado), nunca só a cor. Todo gráfico tem versão em lista.
 - Vermelho no mapa marca só o chute selecionado.
 - Números vêm antes dos visuais.

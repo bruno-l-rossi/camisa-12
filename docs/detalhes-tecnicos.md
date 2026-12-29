@@ -23,7 +23,8 @@ Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso
 | `app/lances.js` | Junta os gols anulados aos lances do jogo |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
-| `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz esse arquivo às 9h e às 23h |
+| `app/numeros-paulista.json`, `app/numeros-brasileirao.json` | Desarmes, interceptações, duelos e chances perdidas dos 2 campeonatos. À mão: `node scripts/numeros-br.mjs`. Edição encerrada não é baixada de novo |
+| `.github/workflows/numeros.yml` | Tarefa na nuvem do GitHub que refaz os 3 arquivos às 9h e às 23h |
 | `functions/api/` | Liga o site ao vigia |
 | `testes/` | Testes do aviso, do vigia, da escalação e do jogo do topo: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos da Premier League de 2026-27 |
@@ -60,7 +61,12 @@ Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como 
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
-- Tabela, gráfico e estatísticas só existem pra Premier League. Com Palmeiras ou Capivariano, o app mostra Início e a página do time.
+- Tabela e estatísticas dos brasileiros são do Paulista e do Brasileirão. Copas e Libertadores ficam de fora.
+- No Paulista, a ESPN não dá xG, posse, escanteios, duelos nem chances claras. Esses números não aparecem. Os jogos sem sofrer gol dos times são contados pelos placares, porque a ESPN soma errado.
+- As estatísticas do Paulista contam o mata-mata. A tabela conta só a 1ª fase.
+- Gráfico do Brasileirão de 2026: vai por semana, porque os adiamentos embaralharam a ordem e a fonte não diz a rodada. O de 2027 vai por rodada, com `rodadas-br.js`.
+- Empate em pontos nos brasileiros: vitórias, saldo e gols marcados. Se seguir igual, o app usa a ordem da tabela oficial.
+- Regulamento mudou? As faixas da tabela (quantos classificam e quantos caem) ficam em `ZONA`, no `app/app.js`.
 - Todo ano: trocar o logo do Paulistão em `app/times.js` e refazer `rodadas-br.js`. Sem isso, a rodada sai da ordem dos jogos, e jogo adiado pode cair na rodada errada.
 - Mata-mata do Paulista aparece como Quartas, Semifinal e Final, depois da última rodada. Com um jogo dele silenciado, os confrontos seguintes daqueles 2 times ficam escondidos.
 - O vigia manda até 35 avisos por volta, porque o plano grátis aceita 50 chamadas. O resto da fila sai 1 segundo depois.

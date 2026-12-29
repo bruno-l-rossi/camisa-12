@@ -39,18 +39,19 @@ const topo = (t, p = '', v = false) => `<header class="topo curto">${v ? volta()
 const volta = () => `<button class="volta" data-volta aria-label="Voltar">${I.esq}</button>`;
 const abas = (op, at, k, ch = true) => `<div class="abas ${ch ? 'cheia' : ''}" role="group">${op.map(([v, n]) => `<button data-${k}="${v}" aria-pressed="${v === at}">${n}</button>`).join('')}</div>`;
 
-let rod = null, ini = 'time', tudo = {}, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [], posBr = null;
+let rod = null, ini = 'time', tudo = {}, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [], posBr = null, camp = null;
 
 /* ---------- início ---------- */
 const status = j => D.parado(j) ? D.rotulo(j.st) : j.s === 'in' ? `<span class="on">${h(min(j.r, j.st))}</span>` : null;
+// No mata-mata decidido nos pênaltis, eles vão entre parênteses e quem perdeu fica apagado.
 function linha(j) {
-  const m = D.mudo(j.id), p = m || pre(j) || D.semJogo(j.st), g = (a, b) => !m && j.ok && a < b ? 'p' : '';
+  const m = D.mudo(j.id), p = m || pre(j) || D.semJogo(j.st), [k, q] = (!p && j.pen || '').split('-'), pn = x => x ? `<small>(${h(x)})</small> ` : '', g = (a, b, c, d) => !m && j.ok && (a < b || a === b && +c < +d) ? 'p' : '';
   return `<a class="jg ${[j.h.id, j.a.id].includes(D.eu) ? 'che' : ''}" href="#/jogo/${j.id}"><span class="qd"><b>${(!m && status(j)) || (j.tv ? hora(j.d) : 'A definir')}</b>${sem(j.d)} ${dia(j.d)}</span>
-<span class="ts"><span class="${g(j.gh, j.ga)}">${esc(j.h.id, 22)}${h(j.h.n)}</span><span class="${g(j.ga, j.gh)}">${esc(j.a.id, 22)}${h(j.a.n)}</span></span>
-<span class="gs ${j.s === 'in' && !m ? 'on' : ''}">${m ? `<span class="mu">${I.mudo}<span class="sr">Jogo silenciado</span></span>` : p ? '' : `<div class="${g(j.gh, j.ga)}">${j.gh}</div><div class="${g(j.ga, j.gh)}">${j.ga}</div>`}</span></a>`;
+<span class="ts"><span class="${g(j.gh, j.ga, k, q)}">${esc(j.h.id, 22)}${h(j.h.n)}</span><span class="${g(j.ga, j.gh, q, k)}">${esc(j.a.id, 22)}${h(j.a.n)}</span></span>
+<span class="gs ${j.s === 'in' && !m ? 'on' : ''}">${m ? `<span class="mu">${I.mudo}<span class="sr">Jogo silenciado</span></span>` : p ? '' : `<div class="${g(j.gh, j.ga, k, q)}">${pn(k)}${j.gh}</div><div class="${g(j.ga, j.gh, q, k)}">${pn(q)}${j.ga}</div>`}</span></a>`;
 }
 function posicao() {
-  if (!D.time.completo) return posBr ? `<div class="pos"><b>${ord(posBr.pos)}</b><span>${posBr.pt} ponto${posBr.pt === 1 ? '' : 's'} em ${posBr.j} jogo${posBr.j === 1 ? '' : 's'}.<br>${LIGAS[posBr.l]} de ${posBr.ano}${posBr.fim ? ', encerrado' : ''}.</span></div>` : '';
+  if (!D.time.completo) return posBr ? `<a class="pos" href="#/tabela"><b>${ord(posBr.pos)}</b><span>${posBr.pt} ponto${posBr.pt === 1 ? '' : 's'} em ${posBr.j} jogo${posBr.j === 1 ? '' : 's'}.<br>${LIGAS[posBr.l]} de ${posBr.ano}${posBr.fim ? ', encerrado' : ''}.</span></a>` : '';
   const c = tab.find(t => t.id === D.eu); if (!c) return '';
   const alvo = c.pos === 1 ? tab[1] : c.pos <= 4 ? tab[0] : tab[3], d = Math.abs(alvo.pt - c.pt), pts = n => `${n} ponto${n === 1 ? '' : 's'}`;
   const f = c.pos === 1 ? `${d ? pts(d) + ' à frente' : 'Empatado em pontos'} do ${h(alvo.n)}, o 2º.` : d ? `A ${pts(d)} do ${h(alvo.n)}, o ${ord(alvo.pos)}.` : `Mesmos pontos do ${h(alvo.n)}, o ${ord(alvo.pos)}.`;
@@ -119,7 +120,7 @@ function vai(p) {
 }
 function poeTime(k) {
   const muda = k !== E.time || !chel.length; E.poeTime(k); D.escolheTime(k); if (!muda) return;
-  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = '';
+  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = '';
   if (A.estado === 'ligado') A.sincroniza();
 }
 // Janelas que sobem de baixo: sino e engrenagem.
@@ -263,8 +264,9 @@ async function vNumeros(d, c) {
   const um = ln.filter(x => PRI.includes(x[0])), dois = ln.filter(x => !PRI.includes(x[0]));
   return `<h2>Números do jogo</h2><div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>${html(um)}${dois.length ? dobra('nums', I.numeros, 'Mais números', `Desarmes, faltas, cruzamentos e outros ${dois.length - 3}`, html(dois)) : ''}`;
 }
-function vPrevia(d, c) {
-  const u = c.map(t => (d.lastFiveGames?.find(x => x.team.id === t.id)?.events || []).filter(e => !D.mudo(e.id)).map(e => ({ W: 'V', D: 'E', L: 'D' })[e.gameResult]).filter(Boolean)), t = c.map(x => tab.find(y => y.id === x.id));
+async function vPrevia(d, c) {
+  const lg = d.header.league?.slug, tb = D.time.completo ? tab : D.tabelas().includes(lg) ? await D.classificacao(lg).catch(() => []) : [];
+  const u = c.map(t => (d.lastFiveGames?.find(x => x.team.id === t.id)?.events || []).filter(e => !D.mudo(e.id)).map(e => ({ W: 'V', D: 'E', L: 'D' })[e.gameResult]).filter(Boolean)), t = c.map(x => tb.find(y => y.id === x.id));
   const L = t.every(Boolean) ? [['Posição', t.map(x => ord(x.pos)), t.map(x => -x.pos)], ['Pontos', t.map(x => x.pt)], ['Vitórias', t.map(x => x.v)], ['Gols marcados', t.map(x => x.gp)], ['Gols sofridos', t.map(x => x.gc), t.map(x => -x.gc)], ['Saldo de gols', t.map(x => sg(x.sg)), t.map(x => x.sg)]] : [];
   const e = (d.seasonseries || []).flatMap(s => s.events || []).filter(x => x.statusType?.completed && !D.mudo(x.id)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5);
   return `<div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>${u.some(x => x.length) ? `<div class="cab">${forma(u[0])}${forma(u[1])}</div>` : ''}${L.map(([k, v, w = v]) => `<div class="st"><b class="${w[0] > w[1] ? 'v' : ''}">${v[0]}</b><span>${k}</span><b class="${w[1] > w[0] ? 'v' : ''}">${v[1]}</b></div>`).join('')}
@@ -279,7 +281,7 @@ async function jogo(id, v) {
   vivoJogo = s.state === 'in' || (pr && !sj && Date.parse(k.date) - Date.now() < 54e5);
   const lg = comp(d.header.league?.name), m = D.mudo(id), par0 = s.state !== 'pre' || Date.parse(k.date) < Date.now();
   if (m && par0 && !sj) { vivoJogo = false; return `<header class="topo">${v ? volta() : ''}<p>${quando(k.date)}, ${hora(k.date)}</p><h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="h">x</b><span>${esc(c[1].id, 62)}</span></div></header>
-<div class="folha"><div class="escudo">${I.mudo}<h2>Jogo silenciado</h2><p>Placar, lances e escalação estão escondidos. ${D.time.completo ? 'A tabela não conta este jogo, e os avisos dele não chegam.' : 'Os avisos dele não chegam.'}</p><button data-revela="${h(id)}">Já assisti, mostrar tudo</button></div></div>`; }
+<div class="folha"><div class="escudo">${I.mudo}<h2>Jogo silenciado</h2><p>Placar, lances e escalação estão escondidos. A tabela não conta este jogo, e os avisos dele não chegam.</p><button data-revela="${h(id)}">Já assisti, mostrar tudo</button></div></div>`; }
   return `<header class="topo">${v ? volta() : ''}<p>${s.state === 'in' ? `<span class="vivo">${h(min(k.status.displayClock, s.name))}</span>` : par ? D.rotulo(s.name) : `${pr ? '' : 'Encerrado, '}${pr ? quando(k.date) : quando(k.date).toLowerCase()}${pr && k.timeValid === false ? ', horário a definir' : ''}`}</p>
 <h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="${pr ? 'h' : ''}">${pr ? (sh ? 'x' : hora(k.date)) : `${h(c[0].g)}-${h(c[1].g)}`}</b><span>${esc(c[1].id, 62)}</span></div>
 ${pen ? `<p style="margin-top:10px">Pênaltis: ${h(pen)}</p>` : ''}${gols(0) || gols(1) ? `<div class="quem"><div>${gols(0)}</div><div>${gols(1)}</div></div>` : ''}</header>
@@ -288,44 +290,56 @@ ${pen ? `<p style="margin-top:10px">Pênaltis: ${h(pen)}</p>` : ''}${gols(0) || 
 }
 
 /* ---------- tabela ---------- */
-// Posição do Chelsea e de até 5 outros times ao fim de cada rodada. 1º em cima.
+// Posição do time e de até 5 outros ao fim de cada rodada (ou semana). 1º em cima.
 // Cada vaga tem uma cor fixa: tirar um time não muda a cor dos outros. Cores no app.css, 1 jogo pro claro e 1 pro escuro, validadas pra daltonismo.
-const COR = [1, 2, 3, 4, 5].map(n => `var(--g${n})`), AZ = 'var(--g0)', CG = 'pc:grafico';
-let gSel = null, gV = [], gT = null, gMeu = false;
-try { const x = JSON.parse(localStorage.getItem(CG)); if (Array.isArray(x)) { gT = COR.map((_, i) => D.TIMES().includes(x[i]) ? x[i] : null); gMeu = true; } } catch { /* sem escolha salva */ }
+const COR = [1, 2, 3, 4, 5].map(n => `var(--g${n})`), AZ = 'var(--g0)', CG = l => 'pc:grafico' + (l === 'eng.1' ? '' : ':' + D.base(l));
+let gSel = null, gV = [], gT = null, gC = null, gMeu = false;
 const topo4 = () => { const q = tab.slice(0, 4).map(t => t.id).filter(i => i !== D.eu); return COR.map((_, i) => q[i] || null); };
-function mudaG(v) { gT = v || topo4(); gMeu = !!v; try { if (v) localStorage.setItem(CG, JSON.stringify(v)); else localStorage.removeItem(CG); } catch { /* sem espaço: vale só agora */ } }
+// Times escolhidos em cada campeonato. Quem não está mais na tabela sai.
+function leG(l) {
+  if (gC === l && gT) return; gC = l; gT = null; gMeu = false; const tem = i => tab.some(t => t.id === i);
+  try { const x = JSON.parse(localStorage.getItem(CG(l))); if (Array.isArray(x)) { gT = COR.map((_, i) => tem(x[i]) ? x[i] : null); gMeu = true; } } catch { /* sem escolha salva */ }
+  gT ||= topo4();
+}
+function mudaG(v) { gT = v || topo4(); gMeu = !!v; try { if (v) localStorage.setItem(CG(gC), JSON.stringify(v)); else localStorage.removeItem(CG(gC)); } catch { /* sem espaço: vale só agora */ } }
 const gx = (i, n) => 30 + i * (n > 1 ? 268 / (n - 1) : 0), gy = p => 14 + (p - gL) * 285 / (gH - gL);
 let gL = 1, gH = 20; // melhor e pior posição entre os times do gráfico
-function grafico() {
-  gV = D.posicoes(); const n = gV.length; if (n < 2) return '<p class="vazio">O gráfico aparece depois da 2ª rodada.</p>';
-  gT ||= topo4();
-  const i = gSel === null ? n - 1 : Math.min(gSel, n - 1), s = gV[i], passo = Math.ceil(n / 7), ts = [...gT.map((id, k) => ({ id, c: COR[k] })).filter(t => t.id && s.t[t.id]), { id: D.eu, c: AZ }];
+function grafico(l) {
+  gV = D.posicoes(l, D.time.completo ? [] : tab); const n = gV.length; if (n < 2) return '<p class="vazio">O gráfico aparece depois da 2ª rodada.</p>';
+  leG(l); const rd = D.porRodada(l), eu = h(D.time.n), ate = g => rd ? `${g.r}ª rodada` : `Até ${dia(g.d)}`, mes = fmt({ month: 'short' }), eixo = (g, k) => rd ? g.r : mes(g.d).replace('.', '');
+  const i = gSel === null ? n - 1 : Math.min(gSel, n - 1), s = gV[i], passo = Math.ceil(n / 7), marcaX = k => rd ? k % passo === 0 || k === n - 1 && k % passo > passo / 2 : k % passo === 0, ts = [...gT.map((id, k) => ({ id, c: COR[k] })).filter(t => t.id && s.t[t.id]), { id: D.eu, c: AZ }];
   const mim = gV.map(g => g.t[D.eu].pos), livre = gT.includes(null), ordem = [...ts].sort((a, b) => s.t[a.id].pos - s.t[b.id].pos);
   const ps = gV.flatMap(g => ts.map(t => g.t[t.id].pos)); gL = Math.min(...ps); gH = Math.max(...ps); if (gL === gH) { gL = Math.max(1, gL - 1); gH++; }
   const pg = Math.max(1, Math.round((gH - gL) / 4)), marca = []; for (let p = gL; p <= gH - pg * .7; p += pg) marca.push(p); marca.push(gH);
-  return `<h2>Posição rodada a rodada</h2><p class="info" aria-live="polite"><b>${s.r}ª rodada: Chelsea em ${ord(s.t[D.eu].pos)}</b>${s.meia ? '. Rodada em andamento' : ''}</p>
-<svg class="graf" viewBox="0 0 335 328" role="img" aria-label="Posição por rodada. Agora: ${ordem.map(t => `${h(D.nomeId(t.id))} ${ord(gV[n - 1].t[t.id].pos)}`).join(', ')}.">${marca.map(p => `<path class="gr" d="M30 ${gy(p)}H298"/><text x="22" y="${gy(p) + 4}" text-anchor="end">${ord(p)}</text>`).join('')}
-<path class="cur" d="M${gx(i, n)} 8V305"/>${ts.map(t => `<path class="li ${t.id === D.eu ? 'eu' : ''}" style="stroke:${t.c}" d="M${gV.map((g, k) => `${gx(k, n).toFixed(1)} ${gy(g.t[t.id].pos)}`).join('L')}"/>`).join('')}${ts.map(t => `<circle class="pa" style="fill:${t.c}" cx="${gx(i, n)}" cy="${gy(s.t[t.id].pos)}" r="${t.id === D.eu ? 6 : 5}"/><circle class="fe" cx="317" cy="${gy(gV[n - 1].t[t.id].pos)}" r="10"/><image href="https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${t.id}.png&amp;h=48&amp;w=48" x="309" y="${gy(gV[n - 1].t[t.id].pos) - 8}" width="16" height="16"/>`).join('')}
-${gV.map((g, k) => k % passo === 0 || k === n - 1 && k % passo > passo / 2 ? `<text x="${gx(k, n)}" y="322" text-anchor="middle">${g.r}</text>` : '').join('')}</svg>
-<p class="nota">Vai da melhor à pior posição dos times escolhidos, do ${ord(gL)} ao ${ord(gH)}. Embaixo, o número da rodada. Toque no gráfico pra ver cada uma.</p>
+  return `<h2>Posição ${rd ? 'rodada a rodada' : 'semana a semana'}</h2><p class="info" aria-live="polite"><b>${ate(s)}: ${eu} em ${ord(s.t[D.eu].pos)}</b>${s.meia ? '. Rodada em andamento' : ''}</p>
+<svg class="graf" viewBox="0 0 335 328" role="img" aria-label="Posição por ${rd ? 'rodada' : 'semana'}. Agora: ${ordem.map(t => `${h(D.nomeId(t.id))} ${ord(gV[n - 1].t[t.id].pos)}`).join(', ')}.">${marca.map(p => `<path class="gr" d="M30 ${gy(p)}H298"/><text x="22" y="${gy(p) + 4}" text-anchor="end">${ord(p)}</text>`).join('')}
+<path class="cur" d="M${gx(i, n)} 8V305"/>${ts.map(t => `<path class="li ${t.id === D.eu ? 'eu' : ''}" style="stroke:${t.c}" d="M${gV.map((g, k) => `${gx(k, n).toFixed(1)} ${gy(g.t[t.id].pos)}`).join('L')}"/>`).join('')}${ts.map(t => `<circle class="pa" style="fill:${t.c}" cx="${gx(i, n)}" cy="${gy(s.t[t.id].pos)}" r="${t.id === D.eu ? 6 : 5}"/><circle class="fe" cx="317" cy="${gy(gV[n - 1].t[t.id].pos)}" r="10"/>${semEsc.has(t.id) ? `<text class="sgl" x="317" y="${gy(gV[n - 1].t[t.id].pos) + 4}" text-anchor="middle">${h(D.nomeId(t.id)[0])}</text>` : `<image href="${LOCAL[t.id] || `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${t.id}.png&amp;h=48&amp;w=48`}" x="309" y="${gy(gV[n - 1].t[t.id].pos) - 8}" width="16" height="16"/>`}`).join('')}
+${gV.map((g, k) => marcaX(k) ? `<text x="${gx(k, n)}" y="322" text-anchor="middle">${eixo(g)}</text>` : '').join('')}</svg>
+<p class="nota">Vai da melhor à pior posição dos times escolhidos, do ${ord(gL)} ao ${ord(gH)}. Embaixo, ${rd ? 'o número da rodada' : 'o mês'}. Toque no gráfico pra ver cada ${rd ? 'uma' : 'semana'}.</p>
 <div class="gl">${ordem.map(t => `<div class="${t.id === D.eu ? 'che' : ''}"><b>${ord(s.t[t.id].pos)}</b><i style="background:${t.c}"></i>${esc(t.id, 22)}<span>${h(D.nomeId(t.id))}</span><small>${s.t[t.id].pt} pts</small>${t.id === D.eu ? '' : `<button data-tira="${t.id}" aria-label="Tirar ${h(D.nomeId(t.id))} do gráfico">${I.x}</button>`}</div>`).join('')}</div>
-<div class="gb">${livre ? '<button data-addt="1">Adicionar time</button>' : '<p>São até 5 times além do Chelsea. Tire um pra trocar.</p>'}${gMeu ? '<button data-top4="1">Voltar aos 4 primeiros</button>' : ''}</div>
-<p class="nota">Chelsea na temporada: melhor posição ${ord(Math.min(...mim))}, pior ${ord(Math.max(...mim))}.</p>
-<details class="lista"><summary>Ver em lista</summary><div class="gt" style="--n:${ts.length}"><span>Rod.</span>${[...ts].reverse().map(t => `<span>${esc(t.id, 20)}<span class="sr">${h(D.nomeId(t.id))}</span></span>`).join('')}</div>${[...gV].reverse().map(g => `<div class="gt" style="--n:${ts.length}"><span>${g.r}ª</span>${[...ts].reverse().map(t => `<span>${ord(g.t[t.id].pos)}</span>`).join('')}</div>`).join('')}</details>`;
+<div class="gb">${livre ? '<button data-addt="1">Adicionar time</button>' : `<p>São até 5 times além do ${eu}. Tire um pra trocar.</p>`}${gMeu ? '<button data-top4="1">Voltar aos 4 primeiros</button>' : ''}</div>
+<p class="nota">${eu} na temporada: melhor posição ${ord(Math.min(...mim))}, pior ${ord(Math.max(...mim))}.</p>
+<details class="lista"><summary>Ver em lista</summary><div class="gt" style="--n:${ts.length}"><span>${rd ? 'Rod.' : 'Até'}</span>${[...ts].reverse().map(t => `<span>${esc(t.id, 20)}<span class="sr">${h(D.nomeId(t.id))}</span></span>`).join('')}</div>${[...gV].reverse().map(g => `<div class="gt" style="--n:${ts.length}"><span>${rd ? `${g.r}ª` : dia(g.d)}</span>${[...ts].reverse().map(t => `<span>${ord(g.t[t.id].pos)}</span>`).join('')}</div>`).join('')}</details>`;
 }
 function escolheTime() {
   $('#ficha').innerHTML = `<h2>Adicionar time</h2><div class="ops">${tab.filter(t => t.id !== D.eu && !gT.includes(t.id)).map(t => `<button data-poe="${t.id}">${esc(t.id, 24)}<span>${h(t.n)}</span><small>${ord(t.pos)}</small></button>`).join('')}</div><button data-fecha>Fechar</button>`;
   $('#ficha').showModal();
 }
 let spoiler = false;
+// Campeonato que a Tabela e as Estatísticas mostram. Com 2, a escolha fica no topo e vale pras 2 telas.
+const qualC = () => { const v = D.tabelas(); return v.includes(camp) ? camp : D.tabelaDaVez(); }, nomeC = l => `${LIGAS[D.base(l)]} ${D.temporada(l)}`;
+const topoC = (t, l) => { const v = D.tabelas(); return D.time.completo ? topo(t) : v.length < 2 ? topo(t, nomeC(l)) : `<header class="topo curto cc"><h1>${t}</h1><div class="camps" role="group" aria-label="Campeonato">${v.map(x => `<button data-camp="${x}" aria-pressed="${x === l}">${nomeC(x)}</button>`).join('')}</div></header>`; };
+const velha = l => l.includes('@') ? `<p class="nota">Campeonato encerrado. O de ${D.temporada(l) + 1} entra aqui depois do 1º jogo.</p>` : '';
+// Faixas da tabela: até que posição vale a de cima, o nome dela e quantos caem.
+const ZONA = { 'eng.1': [4, '4 primeiros', 3], 'bra.1': [5, '5 primeiros', 4], 'bra.camp.paulista': [8, 'Vão pro mata-mata', 2] };
 async function tabela() {
-  tab = await D.classificacao();
-  const op = [['geral', 'Geral'], ['casa', 'Em casa'], ['fora', 'Fora'], ['graf', 'Gráfico']], esq = D.escondidos().length, ns = esq ? `<p class="nota">Sem contar ${esq === 1 ? 'o jogo silenciado' : `os ${esq} jogos silenciados`}.</p>` : '';
-  if (lado === 'graf') return topo('Classificação') + `<div class="folha">${abas(op, lado, 'lado')}${grafico()}${ns}</div>`;
-  const l = { casa: 'h', fora: 'a' }[lado], v = l ? D.parcial(l) : tab;
-  return topo('Classificação') + `<div class="folha">${abas(op, lado, 'lado')}${ns}<p class="dica">Role pro lado: gols, aproveitamento, clean sheets e últimos 5</p><div class="rola" tabindex="0" role="region" aria-label="Tabela, role pro lado pra ver mais"><table><thead><tr><th scope="col"><span class="sr">Time</span></th>${[['Pts', 'Pontos'], ['J', 'Jogos'], ['V', 'Vitórias'], ['E', 'Empates'], ['D', 'Derrotas'], ['SG', 'Saldo de gols'], ['GP', 'Gols marcados'], ['GC', 'Gols sofridos'], ['Aprov.', 'Aproveitamento'], ['CS', 'Clean sheets'], ['Últimos 5', 'Últimos 5 jogos, o mais recente à direita']].map(([a, b]) => `<th scope="col" title="${b}">${a}</th>`).join('')}</tr></thead><tbody>${v.map(t => { const g = D.doTime(t.id, l); return `<tr class="${t.id === D.eu ? 'che' : ''} ${l ? '' : t.pos <= 4 ? 'z1' : t.pos >= 18 ? 'z2' : ''}"><td><span class="t"><i>${t.pos}</i>${esc(t.id, 22)}<span>${h(t.n)}</span></span></td><td class="pt">${t.pt}</td><td>${t.j}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td>${sg(t.sg)}</td><td>${t.gp}</td><td>${t.gc}</td><td>${pc(t.pt, t.j * 3)}</td><td>${g.filter(x => !x.q).length}</td><td>${forma(g.slice(-5).map(x => x.r))}</td></tr>`; }).join('')}</tbody></table></div>
-${l ? '' : '<div class="zona"><span><i style="background:var(--link)"></i>4 primeiros</span><span><i style="background:var(--vivo)"></i>Rebaixamento</span></div>'}<p class="nota">CS é o total de jogos sem sofrer gol. Nos últimos 5, o jogo mais recente fica à direita.</p></div>`;
+  const c = qualC(), t = await D.classificacao(c); if (c !== qualC()) return tabela(); tab = t; // trocou de campeonato na espera
+  const op = [['geral', 'Geral'], ['casa', 'Em casa'], ['fora', 'Fora'], ['graf', 'Gráfico']], esq = D.escondidos(c).length, ns = esq ? `<p class="nota">Sem contar ${esq === 1 ? 'o jogo silenciado' : `os ${esq} jogos silenciados`}.</p>` : '';
+  if (lado === 'graf') return topoC('Classificação', c) + `<div class="folha">${abas(op, lado, 'lado')}${grafico(c)}${ns}${velha(c)}</div>`;
+  const l = { casa: 'h', fora: 'a' }[lado], v = l ? D.parcial(l, c) : tab, [z1, zn, z2] = ZONA[D.base(c)], mm = l ? [] : D.mataMata(c);
+  return topoC('Classificação', c) + `<div class="folha">${abas(op, lado, 'lado')}${ns}<p class="dica">Role pro lado: gols, aproveitamento, clean sheets e últimos 5</p><div class="rola" tabindex="0" role="region" aria-label="Tabela, role pro lado pra ver mais"><table><thead><tr><th scope="col"><span class="sr">Time</span></th>${[['Pts', 'Pontos'], ['J', 'Jogos'], ['V', 'Vitórias'], ['E', 'Empates'], ['D', 'Derrotas'], ['SG', 'Saldo de gols'], ['GP', 'Gols marcados'], ['GC', 'Gols sofridos'], ['Aprov.', 'Aproveitamento'], ['CS', 'Clean sheets'], ['Últimos 5', 'Últimos 5 jogos, o mais recente à direita']].map(([a, b]) => `<th scope="col" title="${b}">${a}</th>`).join('')}</tr></thead><tbody>${v.map(t => { const g = D.doTime(t.id, l, c); return `<tr class="${t.id === D.eu ? 'che' : ''} ${l ? '' : t.pos <= z1 ? 'z1' : t.pos > v.length - z2 ? 'z2' : ''}"><td><span class="t"><i>${t.pos}</i>${esc(t.id, 22)}<span>${h(t.n)}</span></span></td><td class="pt">${t.pt}</td><td>${t.j}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td>${sg(t.sg)}</td><td>${t.gp}</td><td>${t.gc}</td><td>${pc(t.pt, t.j * 3)}</td><td>${g.filter(x => !x.q).length}</td><td>${forma(g.slice(-5).map(x => x.r))}</td></tr>`; }).join('')}</tbody></table></div>
+${l ? '' : `<div class="zona"><span><i style="background:var(--z1)"></i>${zn}</span><span><i style="background:var(--vivo)"></i>Rebaixamento</span></div>`}<p class="nota">CS é o total de jogos sem sofrer gol. Nos últimos 5, o jogo mais recente fica à direita.${D.base(c) === 'bra.camp.paulista' ? ' A tabela conta só a 1ª fase.' : ''}</p>${velha(c)}
+${!l && D.mataOculto(c) ? '<p class="nota">Parte do mata-mata está escondida por causa do jogo silenciado.</p>' : ''}${mm.map(([n, js]) => `<div class="tit"><h2>${n}</h2></div>${js.map(linha).join('')}`).join('')}</div>`;
 }
 
 /* ---------- estatísticas do campeonato ---------- */
@@ -341,37 +355,48 @@ const EX = {
   it: [x => x.it, x => `${PO[x.p] || ''}, ${pl(x.j, 'jogo', 'jogos')}`, 'Passes do adversário cortados.', x => -x.j],
   dg: [x => x.dg, x => `${PO[x.p] || ''}, venceu ${pc(x.dg, x.du)}`, 'Disputas de bola vencidas, no chão e no alto.', x => x.dg / x.du],
 };
-// Raio-x: posição do Chelsea entre os 20 em cada número. O 4º item marca onde menos é melhor.
+// No Paulista a fonte não tem chances claras nem duelos por jogador.
+const SEM = { 'bra.camp.paulista': ['cp', 'dg'] };
+// Raio-x: posição do time entre todos em cada número. O 4º item marca onde menos é melhor.
 const pj = k => s => s[k] / s.appearances, RX = [
   ['Ataque', [['Gols por jogo', pj('totalGoals'), n2], ['xG por jogo', s => s.avgExpectedGoals, n2], ['Finalizações por jogo', pj('totalShots'), n1], ['Chutes no gol por jogo', pj('shotsOnTarget'), n1], ['Grandes chances por jogo', pj('bigChanceCreated'), n2], ['Escanteios por jogo', pj('wonCorners'), n1]]],
   ['Com a bola', [['Posse média', s => s.possessionPct, v => n1(v) + '%'], ['Acerto de passe', s => s.accuratePasses / s.totalPasses * 100, v => n1(v) + '%'], ['Duelos ganhos', s => s.duelsWon / s.duels * 100, v => n1(v) + '%']]],
   ['Defesa', [['Gols sofridos por jogo', pj('goalsConceded'), n2, 1], ['xG sofrido por jogo', s => s.avgExpectedGoalsConceded, n2, 1], ['Jogos sem sofrer gol', s => s.cleanSheet / s.appearances * 100, v => Math.round(v) + '%'], ['Desarmes por jogo', pj('effectiveTackles'), n1], ['Interceptações por jogo', pj('interceptions'), n1]]],
   ['Disciplina', [['Faltas por jogo', pj('foulsCommitted'), n1, 1], ['Amarelos por jogo', pj('yellowCards'), n2, 1], ['Vermelhos', s => s.redCards, n1, 1]]]];
-async function raio() {
-  const ts = await D.numerosTimes(), g = RX.map(([t, ls]) => [t, ls.map(([n, f, fm, menos]) => { const v = ts.map(x => ({ id: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)), c = v.find(x => x.id === D.eu); return c && { n, f: fm(c.v), de: v.length, p: 1 + v.filter(x => menos ? x.v < c.v : x.v > c.v).length }; }).filter(Boolean)]), L = g.flatMap(x => x[1]);
-  if (!L.length) return '<p class="vazio">Sem números do Chelsea ainda.</p>';
+async function raio(l) {
+  const ts = await D.numerosTimes(l), eu = h(D.time.n), g = RX.map(([t, ls]) => [t, ls.map(([n, f, fm, menos]) => { const v = ts.map(x => ({ id: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)), c = v.some(x => x.v) && v.find(x => x.id === D.eu); return c && { // tudo zerado: a fonte não tem o número neste campeonato
+    n, f: fm(c.v), de: v.length, p: 1 + v.filter(x => menos ? x.v < c.v : x.v > c.v).length }; }).filter(Boolean)]), L = g.flatMap(x => x[1]);
+  if (!L.length) return `<p class="vazio">Sem números do ${eu} ainda.</p>`;
   const o = [...L].sort((a, b) => a.p - b.p), i = x => `${h(x.n.replace(' por jogo', ''))} (${ord(x.p)})`;
-  return `<h2>Raio-x do Chelsea</h2><p class="info"><b>Melhor:</b> ${i(o[0])}. <b>Pior:</b> ${i(o.at(-1))}.</p>${g.map(([t, ls]) => ls.length ? `<h3>${t}</h3>${ls.map(x => `<div class="rx"><span>${h(x.n)}<small>${x.f}</small></span><i aria-hidden="true"><u style="width:${(x.de + 1 - x.p) / x.de * 100}%"></u></i><b>${ord(x.p)}</b></div>`).join('')}` : '').join('')}<p class="nota">Posição entre os 20 times. Barra cheia é o 1º lugar. xG são os gols esperados pela qualidade das chances. Em gols sofridos, xG sofrido e disciplina, o 1º é quem tem menos.</p>`;
+  return `<h2>Raio-x do ${eu}</h2><p class="info"><b>Melhor:</b> ${i(o[0])}. <b>Pior:</b> ${i(o.at(-1))}.</p>${g.map(([t, ls]) => ls.length ? `<h3>${t}</h3>${ls.map(x => `<div class="rx"><span>${h(x.n)}<small>${x.f}</small></span><i aria-hidden="true"><u style="width:${(x.de + 1 - x.p) / x.de * 100}%"></u></i><b>${ord(x.p)}</b></div>`).join('')}` : '').join('')}<p class="nota">Posição entre os ${ts.length} times. Barra cheia é o 1º lugar. ${L.some(x => /xG/.test(x.n)) ? 'xG são os gols esperados pela qualidade das chances. Em gols sofridos, xG sofrido' : 'Em gols sofridos'} e disciplina, o 1º é quem tem menos.${comMata(l)}</p>${velha(l)}`;
 }
+const comMata = l => D.base(l) === 'bra.camp.paulista' ? ' Conta também o mata-mata.' : '';
 async function numeros() {
-  if (D.escondidos().length && !spoiler) return topo('Estatísticas') + `<div class="folha"><div class="escudo">${I.mudo}<h2>Pode ter spoiler</h2><p>Os rankings já contam o jogo que você silenciou.</p><button data-spoiler="1">Mostrar mesmo assim</button></div></div>`;
+  const l = qualC(); if (l === 'eng.1') return numerosDe(l);
+  try { await D.nomesTimes(l); return await numerosDe(l); }
+  catch (e) { if (!D.semAinda(e)) throw e; return topoC('Estatísticas', l) + `<div class="folha">${abas([['jog', 'Jogadores'], ['tim', 'Times'], ['raio', 'Raio-x']], modo, 'modo')}<p class="vazio">A fonte ainda não tem os números de ${D.temporada(l)}. Eles entram aqui assim que saírem.</p></div>`; }
+}
+async function numerosDe(l) {
+  if (D.escondidos(l).length && !spoiler) return topoC('Estatísticas', l) + `<div class="folha"><div class="escudo">${I.mudo}<h2>Pode ter spoiler</h2><p>Os rankings já contam o jogo que você silenciou.</p><button data-spoiler="1">Mostrar mesmo assim</button></div></div>`;
   const ms = abas([['jog', 'Jogadores'], ['tim', 'Times'], ['raio', 'Raio-x']], modo, 'modo');
-  if (modo === 'raio') return topo('Estatísticas') + `<div class="folha">${ms}${await raio()}</div>`;
-  const jog = modo === 'jog', ex = jog && EX[cat]; let L, em = 0;
+  if (modo === 'raio') return topoC('Estatísticas', l) + `<div class="folha">${ms}${await raio(l)}</div>`;
+  const jog = modo === 'jog', cj = CJ.filter(c => !SEM[D.base(l)]?.includes(c[0])); if (jog && !cj.some(c => c[0] === cat)) cat = 'goals';
+  const ex = jog && EX[cat], lg = LIGAS[D.base(l)], art = l === 'eng.1' ? 'da' : 'do'; let L, em = 0, ct = CT, nt = 20;
   if (ex) {
-    const r = await D.jogadores(cat);
+    const r = await D.jogadores(cat, l);
     em = r.em; L = r.js.filter(x => ex[0](x) > 0 && x.min > 0 && x.t).sort((a, b) => ex[0](b) - ex[0](a) || ex[3](b) - ex[3](a)).slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t), c: ex[1](x), t: x.t, v: ex[0](x), f: n1(ex[0](x)) }));
   } else
-  if (jog) { const v = cat === 'cs' ? await D.goleiros() : await D.ranking(cat === 'goals' ? 'goalsLeaders' : cat === 'assists' ? 'assistsLeaders' : cat); L = v.slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t) + (x.x ? `, ${x.x} jogos` : ''), t: x.t, v: x.v, f: n1(x.v) })); }
-  else { const [, , f, asc, fm = n1] = CT.find(c => c[0] === catT), v = (await D.numerosTimes()).map(x => ({ t: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)).sort((a, b) => asc ? a.v - b.v : b.v - a.v); L = v.map(x => ({ a: D.nomeId(x.t), b: '', t: x.t, v: x.v, f: fm(x.v) })); }
+  if (jog) { const v = cat === 'cs' ? await D.goleiros(l) : await D.ranking(cat === 'goals' ? 'goalsLeaders' : cat === 'assists' ? 'assistsLeaders' : cat, l); L = v.slice(0, 20).map(x => ({ a: x.n, b: D.nomeId(x.t) + (x.x ? `, ${x.x} jogos` : ''), t: x.t, v: x.v, f: n1(x.v) })); }
+  else { const ts = await D.numerosTimes(l); nt = ts.length; ct = CT.filter(c => ts.some(x => c[2](x.s) > 0)); if (!ct.some(c => c[0] === catT)) catT = 'totalGoals'; // tudo zerado: a fonte não tem o número neste campeonato
+    const [, , f, asc, fm = n1] = CT.find(c => c[0] === catT), v = ts.map(x => ({ t: x.id, v: f(x.s) })).filter(x => Number.isFinite(x.v)).sort((a, b) => asc ? a.v - b.v : b.v - a.v); L = v.map(x => ({ a: D.nomeId(x.t), b: '', t: x.t, v: x.v, f: fm(x.v) })); }
   const pos = L.map(x => L.findIndex(y => y.f === x.f) + 1);
-  return topo('Estatísticas') + `<div class="folha">${ms}${abas(jog ? CJ : CT.map(c => [c[0], c[1]]), jog ? cat : catT, 'cat', false)}${L.length ? L.map((x, i) => `<div class="rk ${i < 3 ? `top3 p${i + 1}` : ''} ${x.t === D.eu ? 'che' : ''}"><i>${pos[i]}</i>${esc(x.t, i > 2 ? 26 : i ? 40 : 48)}<span><b>${h(x.a)}</b>${x.b ? `<small>${h(x.b)}${x.c ? `, ${x.c}` : ''}</small>` : ''}</span><span class="n ${x.f.length > 3 ? 'lo' : ''}">${x.f}</span></div>`).join('') : '<p class="vazio">Sem números nesta categoria ainda.</p>'}
-<p class="nota">${ex ? `${ex[2]} ${em ? `Números de ${dia(em)}, ${hora(em)}.` : 'Fonte: Premier League.'}` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : 'Os 20 primeiros da Premier League.') : 'Os 20 times da Premier League.'}</p></div>`;
+  return topoC('Estatísticas', l) + `<div class="folha">${ms}${abas(jog ? cj : ct.map(c => [c[0], c[1]]), jog ? cat : catT, 'cat', false)}${L.length ? L.map((x, i) => `<div class="rk ${i < 3 ? `top3 p${i + 1}` : ''} ${x.t === D.eu ? 'che' : ''}"><i>${pos[i]}</i>${esc(x.t, i > 2 ? 26 : i ? 40 : 48)}<span><b>${h(x.a)}</b>${x.b ? `<small>${h(x.b)}${x.c ? `, ${x.c}` : ''}</small>` : ''}</span><span class="n ${x.f.length > 3 ? 'lo' : ''}">${x.f}</span></div>`).join('') : '<p class="vazio">Sem números nesta categoria ainda.</p>'}
+<p class="nota">${ex ? `${ex[2]} ${em ? `Números de ${dia(em)}, ${hora(em)}.` : l === 'eng.1' ? 'Fonte: Premier League.' : 'Atualiza às 9h e às 23h.'}` : jog ? (cat === 'cs' ? 'Só goleiros, somando os jogos sem sofrer gol.' : `Os 20 primeiros ${art} ${lg}.`) : `Os ${nt} times ${art} ${lg}.`}${comMata(l)}</p>${velha(l)}</div>`;
 }
 
 /* ---------- navegação e atualização ---------- */
 let caiu = false, falhou = false, vivoJogo = false, ultimo = '', vez = 0, fundo = false;
-const telas = () => [['inicio', 'Início'], ['jogo', D.time.n], ...(D.time.completo ? [['tabela', 'Tabela'], ['numeros', 'Estatísticas']] : [])]; // tabela e estatísticas, por enquanto, só da Premier League
+const telas = () => [['inicio', 'Início'], ['jogo', D.time.n], ['tabela', 'Tabela'], ['numeros', 'Estatísticas']];
 const rota = () => { const [, a = 'inicio', b, c] = location.hash.split('/'); return { a: telas().some(t => t[0] === a) ? a : 'inicio', b: b ? decodeURIComponent(b) : null, c: c || null }; };
 async function desenha(novo = false) {
   const n = ++vez, { a, b } = rota(); vivoJogo = false; cores();
@@ -391,7 +416,7 @@ async function desenha(novo = false) {
 function jogoTab() { const v = D.semPista(chel).filter(j => !D.parado(j)); const u = v.findLast(j => j.ok), p = v.find(pre); return (v.find(j => j.s === 'in') || (p && u && Date.now() - Date.parse(u.d) > 6048e5 ? p : u) || v[0])?.id; }
 const aviso = t => { if ($('#aviso').textContent !== t) $('#aviso').textContent = t; };
 async function busco(tudo) {
-  const e = era, js = tudo ? D.carregaJogos() : D.aoVivo(), r = await Promise.allSettled([js, D.time.completo ? js.catch(() => {}).then(D.classificacao) : null]); // a tabela espera os jogos pra saber quais silenciados tirar da conta
+  const e = era, js = tudo ? D.carregaJogos() : D.aoVivo(), r = await Promise.allSettled([js, D.time.completo ? js.catch(() => {}).then(() => D.classificacao()) : null]); // a tabela espera os jogos pra saber quais silenciados tirar da conta
   if (e !== era) return; // trocou de time no meio da busca
   let v; try { v = await D.agenda(); } catch { v = D.todos().filter(j => [j.h.id, j.a.id].includes(D.eu)); }
   const p = D.time.completo ? null : await D.posicaoBr(); if (e !== era) return;
@@ -433,10 +458,10 @@ document.addEventListener('click', e => {
   if (s.spoiler) { spoiler = true; return desenha(); }
   if (s.cht) { chT = +s.cht; chSel = null; return desenha(); }
   const foco = Object.entries(s)[0];
-  if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
-  if (s.cat || s.modo) { // marca o toque na hora e avisa se a rede demorar
+  if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.camp) { camp = s.camp; gSel = null; } else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
+  if (s.cat || s.modo || s.camp) { // marca o toque na hora e avisa se a rede demorar
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ultimo = '';
-    const n = vez + 1; setTimeout(() => { if (n === vez && !ultimo) { tela.querySelectorAll('.rk,.rx,.nota,.vazio,.info,.folha>h2,.folha>h3').forEach(x => x.remove()); $('.folha').insertAdjacentHTML('beforeend', busca); } }, 150);
+    const n = vez + 1; setTimeout(() => { if (n === vez && !ultimo) { tela.querySelectorAll('.rk,.rx,.nota,.vazio,.info,.folha>h2,.folha>h3' + (s.camp ? ',.rola,.zona,.dica,.tit,.jg,.graf,.gl,.gb,.lista' : '')).forEach(x => x.remove()); $('.folha').insertAdjacentHTML('beforeend', busca); } }, 150);
   }
   desenha().then(() => { if (s.rod) return; const q = document.querySelector(`[data-${foco[0]}="${foco[1]}"]`); q?.focus({ preventScroll: true }); if (s.cat) q?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 });
