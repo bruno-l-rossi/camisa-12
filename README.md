@@ -27,6 +27,8 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Ver os rankings:** gols, assistências, desarmes e outros, de jogadores e de times.
 - **Ver o raio-x do time:** a posição dele no campeonato em cada número, do ataque à disciplina.
 
+Sem internet, o app abre com os últimos jogos e tabelas que você viu. As estatísticas precisam de sinal.
+
 Até o 1º jogo do campeonato novo, a tabela e as estatísticas mostram a edição do ano passado.
 
 ## O que cada marca quer dizer
@@ -38,7 +40,7 @@ Até o 1º jogo do campeonato novo, a tabela e as estatísticas mostram a ediç�
 | Seta vermelha com minuto | Saiu do jogo |
 | Seta verde com minuto | Entrou no jogo |
 | Sino cortado no lugar do placar | Jogo silenciado |
-| Faixa na cor do time, na tabela (escura no Capivariano) | Premier League: 4 primeiros. Brasileirão: 5 primeiros. Paulista: os 8 que vão pro mata-mata |
+| Faixa na cor do time, na tabela (escura no Capivariano) | Premier League: 4 primeiros. Brasileirão: zona da Libertadores (7 times em 2026, 5 em 2027, e pode crescer). Paulista: os 8 que vão pro mata-mata |
 | Faixa vermelha na tabela | Zona de rebaixamento |
 
 No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem foi.

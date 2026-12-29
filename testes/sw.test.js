@@ -26,3 +26,7 @@ test('toque: abre a página do jogo, com o app fechado ou aberto', async () => {
   const c = celular(); await c.chega(aviso('7', 'A [1] - 0 B', 'X')); await c.toca(c.tela[0]); assert.deepEqual(c.abriu, ['https://x.dev/#/jogo/7']);
   const foi = []; c.abas = [{ focus: async () => foi.push('foco'), navigate: async u => foi.push(u) }]; await c.chega(aviso('7', 'A [2] - 0 B', 'X')); await c.toca(c.tela.at(-1)); assert.deepEqual(foi, ['foco', 'https://x.dev/#/jogo/7']); assert.equal(c.abriu.length, 1);
 });
+test('todo arquivo que o app importa está na lista que abre sem sinal', () => {
+  const ler = f => fs.readFileSync(new URL('../app/' + f, import.meta.url), 'utf8'), sw = ler('sw.js'), js = fs.readdirSync(new URL('../app/', import.meta.url)).filter(f => /\.js$/.test(f) && f !== 'sw.js');
+  for (const f of [...js, 'app.css', 'numeros-paulista.json', 'numeros-brasileirao.json']) assert.ok(sw.includes(`'/${f}'`), f + ' fora da lista do sw.js');
+});

@@ -1,5 +1,7 @@
 // Recebe o aviso e abre o jogo no toque. Antes de mostrar, confere os jogos silenciados neste aparelho.
-self.addEventListener('install', () => self.skipWaiting());
+// O app inteiro já fica guardado na 1ª visita, pra abrir sem sinal depois. Arquivo novo em app/ entra nesta lista (o teste cobra).
+const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/dados.js', '/destaque.js', '/escolhas.js', '/fotos.js', '/lances.js', '/nomes.js', '/perguntas.js', '/rodadas.js', '/rodadas-br.js', '/times.js', '/manifest.webmanifest', '/icone-2-180.png', '/logos/17635.png', '/numeros.json', '/numeros-paulista.json', '/numeros-brasileirao.json'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open('app').then(c => Promise.allSettled(ARQUIVOS.map(async u => { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); })))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { /* aviso sem texto */ }

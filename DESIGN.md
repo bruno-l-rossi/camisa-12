@@ -34,7 +34,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem disse "nenhum" não vê.
 - O time escolhido sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
-- Cor do time na esquerda da tabela: 4 primeiros (Premier League), 5 primeiros (Brasileirão) ou os 8 do mata-mata (Paulista). Vermelho: rebaixamento. No Capivariano, que já é vermelho, a faixa de cima é da cor do texto.
+- Cor do time na esquerda da tabela: 4 primeiros (Premier League), zona da Libertadores (Brasileirão: 7 em 2026, 5 em 2027) ou os 8 do mata-mata (Paulista). Vermelho: rebaixamento. No Capivariano, que já é vermelho, a faixa de cima é da cor do texto.
 - Time com 2 campeonatos: a troca fica no topo, embaixo do título, em texto com linha embaixo do escolhido. Vale pra Tabela e pra Estatísticas. Com 1 campeonato, só o nome dele.
 - Número que a fonte não tem naquele campeonato some da tela, em vez de aparecer zerado.
 - Pênaltis do mata-mata entre parênteses, antes do placar.

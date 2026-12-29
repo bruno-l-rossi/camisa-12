@@ -9,8 +9,9 @@ const antes = [jogo(P, '1', '2026-01-10T21:00Z', 'league-phase', '2029', '10', 1
 const br = [jogo(B, '20', '2026-02-01T21:00Z', 'league-phase', '2029', '10', 1, 0), jogo(B, '21', '2026-02-12T00:30Z', 'league-phase', '11', '2029', 2, 0)];
 const agora = [jogo(P, '30', '2027-01-20T21:00Z', 'league-phase', '2029', '10', null, null)], guarda = js => JSON.stringify({ t: Date.now(), cheio: Date.now(), j: Object.fromEntries(js.map(j => [j.id, j])) });
 const arm = { [`pc:jogos:${P}:2026`]: guarda(antes), [`pc:jogos:${B}:2026`]: guarda(br), [`pc:jogos:${P}:2027`]: guarda(agora) };
+arm['pc:jogos:bra.1:2025'] = guarda([jogo(B, '40', '2025-02-01T21:00Z', 'x', '10', '11', 1, 0), jogo(B, '41', '2025-02-08T21:00Z', 'x', '10', '12', 0, 4), jogo(B, '42', '2025-02-15T21:00Z', 'x', '11', '2029', 1, 1), jogo(B, '43', '2025-02-22T21:00Z', 'x', '11', '2029', 1, 1), jogo(B, '44', '2025-03-01T21:00Z', 'x', '11', '2029', 1, 1)]);
 globalThis.localStorage = { getItem: k => arm[k] ?? null, setItem: (k, v) => { arm[k] = v; } };
-const D = await import('../app/dados.js'); D.escolheTime('pal'); const A = `${P}@2026`;
+const D = await import('../app/dados.js'), { RODADAS_BR } = await import('../app/rodadas-br.js'); D.escolheTime('pal'); const A = `${P}@2026`;
 
 test('antes do 1º jogo do ano, a tabela é a do ano passado', () => { assert.deepEqual(D.tabelas(), [A, `${B}@2026`]); assert.equal(D.temporada(A), 2026); assert.equal(D.temporada(P), 2027); });
 test('empate em pontos no Brasil: mais vitórias vem antes do saldo, e o mata-mata não conta', () => {
@@ -25,9 +26,14 @@ test('mata-mata aparece por fase', () => assert.deepEqual(D.mataMata(A).map(([n,
 test('jogo silenciado sai da tabela somada e do gráfico', () => {
   D.silencia('3', true); assert.equal(D.escondidos(A).length, 1); assert.deepEqual(D.doTime('2029', null, A).map(x => x.r), ['V', 'V']); D.silencia('3', false); assert.equal(D.escondidos(A).length, 0);
 });
-test('Brasileirão do ano passado vai por semana, porque a fonte não diz a rodada', () => { assert.equal(D.porRodada(`${B}@2026`), false); assert.equal(D.porRodada(A), true); const v = D.posicoes(`${B}@2026`); assert.equal(v.length, 2); assert.equal(v[0].r, undefined); });
+test('Brasileirão com rodada oficial vai por rodada; sem ela, por semana', () => {
+  assert.equal(D.porRodada(`${B}@2026`), true); assert.equal(D.porRodada(B), true); assert.equal(D.porRodada(A), true); assert.equal(D.porRodada(`${B}@2025`), false);
+  const v = D.posicoes(`${B}@2025`); assert.equal(v.length, 5); assert.equal(v[0].r, undefined);
+});
+test('rodada oficial de 2026: 38 rodadas de 10, e jogo adiado fica na rodada dele', () => {
+  const r = RODADAS_BR['bra.1@2026'], n = {}; for (const x of Object.values(r)) n[x] = (n[x] || 0) + 1; assert.equal(Object.keys(n).length, 38); assert.ok(Object.values(n).every(x => x === 10)); assert.equal(r['9967-9318'], 4);
+});
 test('com os mesmos pontos, 1 vitória passa na frente de 3 empates com saldo melhor', () => {
-  arm['pc:jogos:bra.1:2025'] = guarda([jogo(B, '40', '2025-02-01T21:00Z', 'x', '10', '11', 1, 0), jogo(B, '41', '2025-02-08T21:00Z', 'x', '10', '12', 0, 4), jogo(B, '42', '2025-02-15T21:00Z', 'x', '11', '2029', 1, 1), jogo(B, '43', '2025-02-22T21:00Z', 'x', '11', '2029', 1, 1), jogo(B, '44', '2025-03-01T21:00Z', 'x', '11', '2029', 1, 1)]);
   const t = D.posicoes(`${B}@2025`).at(-1).t; assert.equal(t['10'].pt, 3); assert.equal(t['11'].pt, 3); assert.equal(t['2029'].pt, 3); assert.ok(t['10'].pos < t['2029'].pos && t['2029'].pos < t['11'].pos);
 });
 test('última rodada silenciada esconde o mata-mata, e rodada antiga não', () => {
@@ -44,4 +50,8 @@ test('fonte sem os números do ano novo avisa "ainda não tem", e queda de rede 
   globalThis.fetch = async u => /standings/.test(u) ? Response.json({ children: [{ standings: { entries: [{ team: { id: '2029', shortDisplayName: 'Palmeiras' }, stats: [{ name: 'rank', value: 1 }] }] } }] }) : new Response('', { status: 404 });
   await assert.rejects(D.ranking('goalsLeaders', P), D.semAinda); await assert.rejects(D.numerosTimes(P), D.semAinda);
   globalThis.fetch = async () => { throw new Error('rede'); }; await assert.rejects(D.ranking('goalsLeaders', P), e => !D.semAinda(e));
+});
+test('sem sinal, a tabela é a última que ficou no celular', async () => {
+  const L25 = `${B}@2025`; arm[`pc:tabela:${B}:2025`] = JSON.stringify([{ id: '2029', n: 'Palmeiras', pos: 1, j: 1, v: 1, e: 0, d: 0, gp: 1, gc: 0, sg: 1, pt: 3 }]);
+  globalThis.fetch = async () => { throw new Error('rede'); }; assert.equal((await D.classificacao(L25))[0].n, 'Palmeiras'); delete arm[`pc:tabela:${B}:2025`]; await assert.rejects(D.classificacao(L25));
 });
