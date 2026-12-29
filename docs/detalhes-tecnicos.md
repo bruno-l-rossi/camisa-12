@@ -74,7 +74,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - A ESPN recusa pedidos por alguns minutos quando recebe muitos. O script usa 4 por vez, para no 1º erro e mantém o arquivo anterior.
 - No Paulista, a ESPN não dá xG, duelos nem chances claras. Esses números não aparecem. Posse e escanteios vêm zerados no total, então `numeros-br.mjs` soma a ficha de cada jogo, 2 vezes por dia. Os jogos sem sofrer gol dos times são contados pelos placares, porque a ESPN soma errado.
 - As estatísticas do Paulista contam o mata-mata. A tabela conta só a 1ª fase.
-- Rodada do Brasileirão: a de 2026 vem do site da CBF. A de 2027 saiu da ordem dos jogos, porque a CBF só publicou 2 rodadas até 29/12/2026 (os 20 jogos batem). Rode `node scripts/rodadas-br.mjs 2027` de novo quando ela publicar tudo. Ano sem arquivo vai por semana no gráfico.
+- Rodada do Brasileirão: a de 2026 vem do site da CBF. A de 2027 saiu da ordem dos jogos, porque a CBF só publicou 2 rodadas até 29/12/2026 (os 20 jogos batem). A tarefa do GitHub confere 2 vezes por dia e troca pela oficial quando os 380 jogos saírem (`node scripts/rodadas-br.mjs cbf`). Time que não casar com a ESPN para o script sem gravar. Ano sem arquivo vai por semana no gráfico.
 - Zona da Libertadores: 5 vagas pelo Brasileirão, e cresce conforme os campeões das copas. Em 2026 fechou em 7. Confira `ZONA` no fim de cada ano.
 - Sem internet, abrem Início e Tabela (a do campeonato que a pessoa já viu). O app inteiro é guardado na 1ª visita, pela lista em `app/sw.js`.
 - Empate em pontos nos brasileiros: vitórias, saldo e gols marcados. Se seguir igual, o app usa a ordem da tabela oficial.
