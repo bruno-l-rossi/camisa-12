@@ -1,8 +1,8 @@
-# Refaz app/numeros.json (Premier League), numeros-paulista.json, numeros-brasileirao.json e numeros-copas.json na nuvem do GitHub, todo dia às 9h e às 23h de Brasília. Também troca app/rodadas-br.js pela rodada oficial quando a CBF publicar o ano inteiro. O Cloudflare publica sozinho quando algum muda.
+# Refaz app/numeros.json (Premier League), numeros-paulista.json, numeros-brasileirao.json e numeros-copas.json na nuvem do GitHub, 4 vezes por dia: 0h17, 6h17, 12h17 e 18h17 de Brasília. O GitHub costuma atrasar, e a hora cheia é a de maior fila. Também troca app/rodadas-br.js pela rodada oficial quando a CBF publicar o ano inteiro. O Cloudflare publica sozinho quando algum muda.
 name: Números dos jogadores
 on:
   schedule:
-    - cron: '0 2,12 * * *'
+    - cron: '17 3,9,15,21 * * *'
   workflow_dispatch:
 permissions:
   contents: write
