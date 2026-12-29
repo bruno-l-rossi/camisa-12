@@ -2,6 +2,8 @@
 import { RODADAS, TEMPORADA } from './rodadas.js';
 import { RODADAS_BR } from './rodadas-br.js';
 import { TIMES as ELENCO, LIGAS } from './times.js';
+import { CHAVES } from './chaves.js';
+import * as M from './chave.js';
 import { NOMES, nome } from './nomes.js';
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 export let time = ELENCO.che, eu = time.id; // o time da vez e o código dele na ESPN
@@ -39,10 +41,11 @@ export const ano = agora.getMonth() >= 6 ? agora.getFullYear() : agora.getFullYe
 const anoBr = new Date(+agora + 17 * 864e5).getFullYear();
 // Campeonato é a liga da ESPN ('bra.1'). O do ano passado leva o ano junto ('bra.1@2026').
 export const base = l => l.split('@')[0];
-export const temporada = l => +l.split('@')[1] || (l === 'eng.1' ? ano : anoBr);
+export const temporada = l => +l.split('@')[1] || (l.startsWith('eng.') ? ano : anoBr);
 const nucleo = l => `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${base(l)}/seasons/${temporada(l)}`;
 const mm = (a, ms) => ms.map(m => `${a}${String(m).padStart(2, '0')}`);
-const meses = l => ({ 'eng.1': [...mm(ano, [8,9,10,11,12]), ...mm(ano + 1, [1,2,3,4,5])], 'bra.camp.paulista': mm(temporada(l), [1,2,3,4]), 'bra.1': mm(temporada(l), [1,2,3,4,5,6,7,8,9,10,11,12]) })[base(l)];
+const copa = l => !['eng.1', 'bra.1', 'bra.camp.paulista'].includes(base(l));
+const meses = l => ({ 'eng.1': [...mm(ano, [8,9,10,11,12]), ...mm(ano + 1, [1,2,3,4,5])], 'bra.camp.paulista': mm(temporada(l), [1,2,3,4]), 'bra.1': mm(temporada(l), [1,2,3,4,5,6,7,8,9,10,11,12]) })[l.startsWith('eng.') ? 'eng.1' : copa(l) ? 'bra.1' : base(l)];
 // Um armário por campeonato, com cópia no celular. Trocar de time não mistura nem apaga nada.
 const armarios = {}, K = l => l === 'eng.1' ? 'pc:jogos:' + ano : `pc:jogos:${base(l)}:${temporada(l)}`;
 const arm = l => armarios[l] ||= (c => ({ jogos: new Map(Object.entries(c?.j || {}).map(([i, j]) => { for (const t of [j.h, j.a]) vistos[t.id] ||= t.n; return [i, { ...j, l, lg: LIGAS[base(l)] }]; })), cheio: c?.t || 0 }))(le(K(l)));
@@ -52,22 +55,24 @@ const pens = cs => { const p = ['home', 'away'].map(l => cs.find(x => x.homeAway
 const PARADO = /POSTPONED|CANCELED|ABANDONED|SUSPENDED/;
 function compacta(e) {
   const c = e.competitions[0], s = c.status || e.status, l = x => c.competitors.find(y => y.homeAway === x);
-  const h = l('home'), a = l('away'), ts = x => ({ id: x.team.id, n: vistos[x.team.id] = nome(x.team) });
+  const h = l('home'), a = l('away'), ts = x => ({ id: x.team.id, n: vistos[x.team.id] = nome(x.team), ...(x.team.abbreviation && { s: x.team.abbreviation }) });
+  // Mata-mata: quantos jogos tem o confronto e quem passou, quando a fonte diz.
+  const sr = c.series, pas = s.type.completed && (c.competitors.find(x => x.advance === true)?.id || (sr?.completed && sr.competitors?.find(x => x.winner)?.id));
   const g = x => { const v = x.score && typeof x.score === 'object' ? x.score.displayValue : x.score; return v == null || v === '' ? null : +v; };
-  return { id: e.id, d: e.date, h: ts(h), a: ts(a), gh: g(h), ga: g(a), s: s.type.state, ok: !!s.type.completed, st: s.type.name, r: s.displayClock || '', tv: (e.timeValid ?? c.timeValid) !== false, lg: e.league?.name || '', pen: pens(c.competitors) };
+  return { id: e.id, d: e.date, h: ts(h), a: ts(a), gh: g(h), ga: g(a), s: s.type.state, ok: !!s.type.completed, st: s.type.name, r: s.displayClock || '', tv: (e.timeValid ?? c.timeValid) !== false, lg: e.league?.name || '', pen: pens(c.competitors), ...(sr?.totalCompetitions > 1 && { nj: sr.totalCompetitions }), ...(pas && { pas }), ...(/^(group stage|league phase)$/i.test(e.seasonType?.name || '') && { gr: 1 }) };
 }
 export const parado = j => PARADO.test(j.st);
 export const semJogo = st => /POSTPONED|CANCELED/.test(st);
 export const rotulo = st => /POSTPONED/.test(st) ? 'Adiado' : /CANCELED/.test(st) ? 'Cancelado' : 'Interrompido';
 const fase = e => e.season?.slug || '';
-const guarda = (l, evs) => { for (const e of evs || []) { const j = compacta(e); arm(l).jogos.set(j.id, { ...j, l, lg: LIGAS[base(l)], ...(l !== 'eng.1' && { f: fase(e) }) }); } };
+const guarda = (l, evs) => { for (const e of evs || []) { if (copa(l) && e.season?.year !== temporada(l)) continue; const j = compacta(e); arm(l).jogos.set(j.id, { ...j, l, lg: LIGAS[base(l)], ...(l !== 'eng.1' && { f: fase(e) }) }); } };
 const salva = l => grava(K(l), { t: arm(l).cheio, j: Object.fromEntries(arm(l).jogos) });
 export function escolheTime(k) { time = ELENCO[k] || ELENCO.che; eu = time.id; }
 
 // Devolve false se nada veio.
 async function traz(l, perto) {
-  const a = arm(l), tudo = !a.jogos.size || Date.now() - a.cheio > 432e5, lista = tudo ? meses(l) : meses(l).filter(m => perto.includes(m));
-  const r = await Promise.allSettled(lista.map(m => pega(`${SITE}/${base(l)}/scoreboard?dates=${m}&limit=200`, 60)));
+  const a = arm(l), tudo = !a.jogos.size || Date.now() - a.cheio > 432e5, lista = !tudo ? meses(l).filter(m => perto.includes(m)) : copa(l) ? [temporada(l), ...(l.startsWith('eng.') ? [ano + 1] : [])] : meses(l), max = copa(l) ? 300 : 200;
+  const r = await Promise.allSettled(lista.map(m => pega(`${SITE}/${base(l)}/scoreboard?dates=${m}&limit=${max}`, 60)));
   const bons = r.filter(x => x.status === 'fulfilled'); bons.forEach(x => guarda(l, x.value.events));
   if (lista.length && !bons.length) return false;
   if (tudo && bons.length === lista.length) a.cheio = Date.now();
@@ -82,6 +87,18 @@ async function garante(l) {
 }
 // Tabelas e estatísticas do time: a deste ano depois do 1º jogo e, até lá, a do ano passado.
 export const tabelas = () => time.completo ? time.ligas : time.ligas.map(l => todos(l).some(j => j.ok && !parado(j)) ? l : `${l}@${anoBr - 1}`);
+// Copas do time, só pra aba Tabela. A deste ano entra quando o time tem jogo nela ou depois do 1º jogo.
+export const copas = () => (time.copas || []).map(l => l.startsWith('eng.') || todos(l).some(j => (j.ok && !parado(j)) || meu(j)) ? l : `${l}@${anoBr - 1}`);
+const perto6 = () => [-6, 0, 6].map(d => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}`; });
+// Baixa as copas deste ano, que dizem qual edição mostrar. Falha de rede não atrapalha: vale o que está no celular.
+export const buscaCopas = () => Promise.allSettled((time.copas || []).map(l => traz(l, perto6())));
+export async function buscaCopa(l) {
+  if (l.includes('@')) return garante(l);
+  if (!await traz(l, perto6()) && !todos(l).length) throw new Error('sem dados');
+  const ds = [...new Set(todos(l).filter(quente).map(j => diaUS(j.d)))];
+  await Promise.allSettled(ds.map(async d => { guarda(l, (await pega(`${SITE}/${l}/scoreboard?dates=${d}`, 10)).events); salva(l); }));
+}
+export const temQuente = l => todos(l).some(quente);
 // A que abre primeiro: o campeonato da vez ou, se ele não começou, o último que o time jogou.
 export function tabelaDaVez() { const v = tabelas(), a = v.filter(l => !l.includes('@')); return a.includes(liga()) ? liga() : a[0] || v.at(-1); }
 // Temporada inteira: 1 vez a cada 12 h. Fora disso, só os meses em volta de hoje.
@@ -148,8 +165,10 @@ export async function agenda() {
   }));
   const v = [...m.values()].sort((x, y) => x.d < y.d ? -1 : 1); if (!velha) grava(k, v); return v;
 }
-// Jogo de copa ou mata-mata silenciado: a fase seguinte na agenda entregaria quem passou.
-export const semPista = xs => { const ms = xs.filter(j => escondido(j) && (!j.l || nf(j) || ultima(j))); return xs.filter(j => !ms.some(m => m.l ? entrega(m, j) : m.lg === j.lg && j.d > m.d)); };
+// Jogo de copa ou mata-mata silenciado: a fase seguinte na agenda entregaria quem passou. Jogo de grupo não entrega outro de grupo (`gr`).
+// Recopa e Intercontinental só têm o campeão da Libertadores.
+const seguinte = (m, j) => j.d > m.d && (m.lg === j.lg ? !(m.gr && j.gr) : /Libertadores/.test(m.lg) && /Recopa|Intercontinental/i.test(j.lg));
+export const semPista = xs => { const ms = xs.filter(j => escondido(j) && (!j.l || nf(j) || ultima(j))); return xs.filter(j => !ms.some(m => m.l ? entrega(m, j) : seguinte(m, j))); };
 // Escalação oficial, com a linha e o lado de cada titular. Sem resposta em 3 s, ou fora da Premier League, devolve null e vale a da ESPN.
 const PL = 'https://sdp-prem-prod.premier-league-prod.pulselive.com/api', PLT = { 359:3,382:43,331:36,364:14,362:7,357:2,337:94,306:88,361:4,363:8,367:6,349:91,393:17,368:11,366:56,388:9,370:54,373:40,384:31,360:1 };
 const ate3s = f => Promise.race([f().catch(() => null), new Promise(f => setTimeout(f, 3000, null))]);
@@ -203,17 +222,45 @@ export async function posicaoBr() {
 // Sem sinal, vale a última tabela guardada no celular.
 async function oficial(l) {
   const k = `pc:tabela:${base(l)}:${temporada(l)}`; let j; try { j = await pega(`https://site.api.espn.com/apis/v2/sports/soccer/${base(l)}/standings${l === 'eng.1' ? '' : `?season=${temporada(l)}`}`, 60); } catch (e) { const v = le(k); if (!v) throw e; for (const t of v) vistos[t.id] ||= t.n; return v; }
-  const v = j.children.flatMap(c => c.standings.entries).map(e => { const s = Object.fromEntries(e.stats.map(x => [x.name, x.value]));
-    return { id: e.team.id, n: vistos[e.team.id] = nome(e.team), pos: s.rank, j: s.gamesPlayed, v: s.wins, e: s.ties, d: s.losses, gp: s.pointsFor, gc: s.pointsAgainst, sg: s.pointDifferential, pt: s.points }; }).sort((a, b) => a.pos - b.pos);
+  const v = j.children.flatMap(c => c.standings.entries).map(linhaT).sort((a, b) => a.pos - b.pos);
   if (v.length) grava(k, v); return v;
 }
+const linhaT = e => { const s = Object.fromEntries(e.stats.map(x => [x.name, x.value]));
+  return { id: e.team.id, n: vistos[e.team.id] = nome(e.team), pos: s.rank, j: s.gamesPlayed, v: s.wins, e: s.ties, d: s.losses, gp: s.pointsFor, gc: s.pointsAgainst, sg: s.pointDifferential, pt: s.points }; };
 // Nome de todos os times do campeonato, sem baixar os jogos. Quem caiu não aparece nos jogos deste ano.
 export const nomesTimes = l => oficial(l).catch(() => {});
 // Jogos que contam na tabela. O mata-mata do Paulista fica de fora.
 const feitos = l => todos(l).filter(j => !nf(j) && j.ok && j.gh != null && !parado(j) && !mudo(j.id));
-// Mata-mata do Paulista por fase, na ordem, sem os confrontos que entregariam um jogo silenciado.
-export const mataMata = l => { const rs = rodadas(l); return Object.keys(rs).map(Number).filter(r => r > 100).sort((a, b) => a - b).map(r => [nomeRodada(r), rs[r]]); };
-export const mataOculto = l => todos(l).filter(nf).length > mataMata(l).flatMap(x => x[1]).length;
+// Chave do mata-mata, com as fases anteriores e o que o silenciado esconde.
+// A fonte muda o nome da 1ª fase todo ano ("league-phase", "1st-phase"): vale tudo que não é fase conhecida de mata-mata.
+const grupo = j => M.lugar(j.f) < 0 || j.f === 'group-stage';
+export function mata(l) {
+  const js = todos(l), b = base(l), cols = M.colunas(b), gs = js.filter(j => grupo(j) && !parado(j));
+  // Último jogo de um time na 1ª fase, silenciado: os confrontos diriam quem se classificou. Na Libertadores somem os 4 times do grupo.
+  // No Paulista, que tem classificação única, some a chave toda.
+  const tem = (x, j) => [x.h.id, x.a.id].some(i => i === j.h.id || i === j.a.id), derradeiro = j => [j.h.id, j.a.id].some(i => !gs.some(x => x.d > j.d && [x.h.id, x.a.id].includes(i)));
+  const extra = gs.filter(j => escondido(j) && derradeiro(j)).map(j => [M.lugar('group-stage'), (b === 'bra.camp.paulista' ? gs : gs.filter(x => tem(x, j))).flatMap(x => [x.h.id, x.a.id])]);
+  const todosC = M.confrontos(js.filter(j => !grupo(j)), escondido), ts = M.esconde(todosC, extra);
+  if (b === 'bra.camp.paulista') semiPaulista(ts, l);
+  const { vagas, liga, espera } = M.desenho(ts, cols, CHAVES[`${b}@${temporada(l)}`]);
+  const antes = [...new Set(ts.map(t => t.f))].filter(f => !cols.includes(f)).sort((x, y) => M.lugar(y) - M.lugar(x)).map(f => [f, ts.filter(t => t.f === f)]);
+  return { b, cols, vagas, liga, espera, antes, tem: ts.some(t => cols.includes(t.f)), oculto: todosC.some(t => t.oc) || extra.length > 0 };
+}
+// Paulista: a semifinal é melhor contra pior campanha, somando a 1ª fase e as quartas. Dá pra montar assim que as 4 quartas acabam.
+function semiPaulista(ts, l) {
+  const q = ts.filter(t => t.f === 'quarterfinals'); if (q.length !== 4 || q.some(t => t.v == null) || ts.some(t => t.f === 'semifinals')) return;
+  const t = vazia(l); for (const j of todos(l).filter(j => (!nf(j) || j.f === 'quarterfinals') && j.ok && j.gh != null && !parado(j))) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); }
+  const v = ordena(q.map(x => t[x.t[x.v]]), l), n = Object.assign({}, ...q.map(x => x.n));
+  for (const [a, b] of [[0, 3], [1, 2]]) ts.push({ f: 'semifinals', t: [v[a].id, v[b].id], n, js: [], g: [], n2: 1, s: null, pen: null, v: null, oc: false, vivo: false });
+}
+// Grupos da Libertadores. Com jogo silenciado, a conta é refeita sem ele.
+export async function grupos(l) {
+  const k = `pc:grupos:${base(l)}:${temporada(l)}`; let v;
+  try { v = ((await pega(`https://site.api.espn.com/apis/v2/sports/soccer/${base(l)}/standings?season=${temporada(l)}`, 60)).children || []).map(c => ({ n: c.name.replace(/^Group/, 'Grupo'), ts: c.standings.entries.map(linhaT).sort((a, b) => a.pos - b.pos) })); if (v.length) grava(k, v); }
+  catch (e) { v = le(k); if (!v) throw e; for (const t of v.flatMap(g => g.ts)) vistos[t.id] ||= t.n; }
+  if (!escondidos(l).some(grupo)) return v;
+  return v.map(g => { const t = Object.fromEntries(g.ts.map(x => [x.id, zera(x.id, x.n)])); for (const j of todos(l)) if (grupo(j) && j.ok && j.gh != null && !parado(j) && !mudo(j.id) && t[j.h.id] && t[j.a.id]) { soma(t[j.h.id], j.gh, j.ga); soma(t[j.a.id], j.ga, j.gh); } return { n: g.n, ts: ordena(Object.values(t), l, g.ts) }; });
+}
 // Jogos silenciados da liga que já começaram, ou seja, que dariam spoiler na tabela.
 export const escondidos = (l = null) => todos(l).filter(j => mudo(j.id) && !semJogo(j.st) && (j.s !== 'pre' || Date.parse(j.d) < Date.now()));
 const zera = (id, n) => ({ id, n, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pt: 0 });

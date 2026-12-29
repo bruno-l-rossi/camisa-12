@@ -29,6 +29,7 @@ Ele guarda só o endereço de aviso de cada aparelho, o time, a opção de aviso
 | `testes/` | Testes do aviso, do vigia, da escalação e do jogo do topo: `npm run teste` |
 | `app/rodadas.js` | Rodada oficial dos 380 jogos da Premier League de 2026-27 |
 | `app/rodadas-br.js` | Rodada dos jogos do Paulista de 2027 e do Brasileirão de 2026 e 2027. Refaça todo ano com `node scripts/rodadas-br.mjs ANO`, assim que a tabela sair |
+| `app/chave.js`, `app/mata.js`, `app/chaves.js` | Conta do mata-mata, tela da chave e dos grupos, e ordem do sorteio da Libertadores |
 | `app/logos/` | Escudo do Capivariano, que a ESPN não tem, e logo do Paulistão 2027. Os 2 vieram da Wikipédia |
 | [`DESIGN.md`](../DESIGN.md) | Identidade visual |
 | `mockups.html` | As 3 opções de visual do começo |
@@ -61,7 +62,7 @@ Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como 
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
-- Tabela e estatísticas dos brasileiros são do Paulista e do Brasileirão. Copas e Libertadores ficam de fora.
+- Estatísticas dos brasileiros são do Paulista e do Brasileirão. As copas ficam só na aba Tabela: a ESPN não tem ranking de jogadores da Libertadores.
 - No Paulista, a ESPN não dá xG, duelos nem chances claras. Esses números não aparecem. Posse e escanteios vêm zerados no total, então `numeros-br.mjs` soma a ficha de cada jogo, 2 vezes por dia. Os jogos sem sofrer gol dos times são contados pelos placares, porque a ESPN soma errado.
 - As estatísticas do Paulista contam o mata-mata. A tabela conta só a 1ª fase.
 - Rodada do Brasileirão: a de 2026 vem do site da CBF. A de 2027 saiu da ordem dos jogos, porque a CBF só publicou 2 rodadas até 29/12/2026 (os 20 jogos batem). Rode `node scripts/rodadas-br.mjs 2027` de novo quando ela publicar tudo. Ano sem arquivo vai por semana no gráfico.
@@ -69,6 +70,11 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Sem internet, abrem Início e Tabela (a do campeonato que a pessoa já viu). O app inteiro é guardado na 1ª visita, pela lista em `app/sw.js`.
 - Empate em pontos nos brasileiros: vitórias, saldo e gols marcados. Se seguir igual, o app usa a ordem da tabela oficial.
 - Regulamento mudou? As faixas da tabela (quantos classificam e quantos caem) ficam em `ZONA`, no `app/app.js`.
+- Chave do mata-mata (`app/chave.js`): o vencedor sai do placar somado e, no empate, dos pênaltis. A marca de "classificado" da ESPN vem por último, porque em 2026 ela errou em Platense x Fluminense.
+- Quem passa sobe sozinho quando o cruzamento é certo: sempre da semifinal pra final; no Paulista, da quarta pra semifinal quando as 4 quartas acabam (melhor contra pior campanha, somando as quartas). Onde há sorteio a cada fase (Copa do Brasil, copas inglesas), o classificado aparece numa linha embaixo até o jogo ser marcado.
+- Libertadores: o sorteio das oitavas define o caminho todo e a ESPN não informa a ordem. Depois do sorteio (02/06/2027), rode `node scripts/chave.mjs 2027` e preencha `app/chaves.js`. Sem isso, a chave só liga as fases quando os jogos são marcados.
+- Jogo silenciado some com tudo que entregaria o resultado: a fase seguinte na chave, na agenda e nos resultados do Início. Último jogo da 1ª fase silenciado esconde a chave toda no Paulista e os 4 times do grupo na Libertadores. Recopa e Intercontinental somem se a Libertadores estiver silenciada.
+- Copa muda pra edição nova quando o time tem jogo nela ou depois do 1º jogo.
 - Todo ano: trocar o logo do Paulistão em `app/times.js` e refazer `rodadas-br.js`. Sem isso, a rodada sai da ordem dos jogos, e jogo adiado pode cair na rodada errada.
 - Mata-mata do Paulista aparece como Quartas, Semifinal e Final, depois da última rodada. Com um jogo dele silenciado, os confrontos seguintes daqueles 2 times ficam escondidos.
 - O vigia manda até 35 avisos por volta, porque o plano grátis aceita 50 chamadas. O resto da fila sai 1 segundo depois.

@@ -7,6 +7,7 @@ import { destaque } from './destaque.js';
 import { TIMES, LIGAS } from './times.js';
 import * as E from './escolhas.js';
 import * as P from './perguntas.js';
+import * as M from './mata.js';
 const $ = s => document.querySelector(s), tela = $('#tela');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const TZ = 'America/Sao_Paulo', fmt = o => { const f = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...o }); return d => f.format(new Date(d)); };
@@ -39,7 +40,7 @@ const topo = (t, p = '', v = false) => `<header class="topo curto">${v ? volta()
 const volta = () => `<button class="volta" data-volta aria-label="Voltar">${I.esq}</button>`;
 const abas = (op, at, k, ch = true) => `<div class="abas ${ch ? 'cheia' : ''}" role="group">${op.map(([v, n]) => `<button data-${k}="${v}" aria-pressed="${v === at}">${n}</button>`).join('')}</div>`;
 
-let rod = null, ini = 'time', tudo = {}, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [], posBr = null, camp = null;
+let rod = null, ini = 'time', tudo = {}, aba = null, lado = 'geral', modo = 'jog', cat = 'goals', catT = 'totalGoals', chel = [], tab = [], posBr = null, camp = null, parte = null, conf = null, copasEm = 0;
 
 /* ---------- início ---------- */
 const status = j => D.parado(j) ? D.rotulo(j.st) : j.s === 'in' ? `<span class="on">${h(min(j.r, j.st))}</span>` : null;
@@ -82,7 +83,7 @@ function inicio() {
 }
 // Os próximos incluem o jogo do topo, e os resultados também.
 function inicioTime(v) {
-  const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = chel.filter(x => x.ok && !D.parado(x) && !D.mudo(x.id)).reverse().slice(0, D.time.completo ? 99 : 20);
+  const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = v.filter(x => x.ok && !D.mudo(x.id)).reverse().slice(0, D.time.completo ? 99 : 20);
   return `${posicao()}${A.estado === 'ligado' || A.modo === 'nada' ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
 }
 function inicioRodada(rs, ks, at) {
@@ -120,7 +121,7 @@ function vai(p) {
 }
 function poeTime(k) {
   const muda = k !== E.time || !chel.length; E.poeTime(k); D.escolheTime(k); if (!muda) return;
-  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = '';
+  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = '';
   if (A.estado === 'ligado') A.sincroniza();
 }
 // Janelas que sobem de baixo: sino e engrenagem.
@@ -329,18 +330,33 @@ let spoiler = false;
 // Campeonato que a Tabela e as Estatísticas mostram. Com 2, a escolha fica no topo e vale pras 2 telas.
 const qualC = () => { const v = D.tabelas(); return v.includes(camp) ? camp : D.tabelaDaVez(); }, nomeC = l => `${LIGAS[D.base(l)]} ${D.temporada(l)}`;
 const topoC = (t, l) => { const v = D.tabelas(); return D.time.completo ? topo(t) : v.length < 2 ? topo(t, nomeC(l)) : `<header class="topo curto cc"><h1>${t}</h1><div class="camps" role="group" aria-label="Campeonato">${v.map(x => `<button data-camp="${x}" aria-pressed="${x === l}">${nomeC(x)}</button>`).join('')}</div></header>`; };
+// Na Tabela entram também as copas do time. A edição pode virar enquanto a pessoa olha, por isso compara sem o ano.
+const quadros = () => [...D.tabelas(), ...D.copas()], qualQ = () => quadros().find(l => camp && D.base(l) === D.base(camp)) || D.tabelaDaVez(), ehCopa = l => D.copas().includes(l);
+const tempo = l => l.startsWith('eng.') ? `${D.temporada(l)}/${String(D.temporada(l) + 1).slice(2)}` : D.temporada(l);
+const topoQ = l => `<header class="topo curto cc"><h1>Classificação</h1><p>${tempo(l)}</p><div class="camps mais" role="group" aria-label="Campeonato">${quadros().map(x => `<button data-camp="${x}" aria-pressed="${x === l}">${LIGAS[D.base(x)]}</button>`).join('')}</div></header>`;
+const uMata = l => ({ h, esc, I, dia, eu: D.eu, nome: D.nomeId, liga: LIGAS[D.base(l)], ano: tempo(l), sel: conf, abertos });
 const velha = l => l.includes('@') ? `<p class="nota">Campeonato encerrado. O de ${D.temporada(l) + 1} entra aqui depois do 1º jogo.</p>` : '';
 // Faixas da tabela: até que posição vale a de cima, o nome dela e quantos caem.
 // Brasileirão: 5 vagas na Libertadores, e o número cresce conforme os campeões das copas. Em 2026 fechou em 7. Conferir no fim de cada ano.
 const ZONA = { 'eng.1': [4, '4 primeiros', 3], 'bra.1@2026': [7, 'Libertadores', 4], 'bra.1': [5, 'Libertadores', 4], 'bra.camp.paulista': [8, 'Vão pro mata-mata', 2] };
 async function tabela() {
-  const c = qualC(), t = await D.classificacao(c); if (c !== qualC()) return tabela(); tab = t; // trocou de campeonato na espera
+  if (Date.now() - copasEm > 3e5) { // diz qual edição de cada copa mostrar. Na 1ª vez espera um pouco, depois vai por trás
+    const novo = !copasEm; copasEm = Date.now(); const p = D.buscaCopas(); if (novo) await Promise.race([p, new Promise(f => setTimeout(f, 2500))]);
+  }
+  const c = qualQ();
+  if (ehCopa(c)) {
+    await D.buscaCopa(c); if (c !== qualQ()) return tabela(); const m = D.mata(c), li = D.base(c) === 'conmebol.libertadores'; if (D.temQuente(c)) vivoJogo = true;
+    const gs = li ? await D.grupos(c) : [], pt = !li ? 'mata' : parte || (m.tem || !gs.length ? 'mata' : 'grupos'); if (c !== qualQ()) return tabela();
+    return topoQ(c) + `<div class="folha">${li ? M.troca([['grupos', 'Grupos'], ['mata', 'Mata-mata']], pt) : ''}${pt === 'mata' ? M.telaMata(m, uMata(c)) : M.telaGrupos(gs, uMata(c))}${velha(c)}</div>`;
+  }
+  const t = await D.classificacao(c); if (c !== qualQ()) return tabela(); if (c === D.time.ligas[0] || !D.time.completo) tab = t; // trocou de campeonato na espera
+  const pau = D.base(c) === 'bra.camp.paulista', mt = pau && D.mata(c), pt = pau && (parte || (mt.tem ? 'mata' : 'grupos')), tr = pau ? M.troca([['grupos', '1ª fase'], ['mata', 'Mata-mata']], pt) : '';
+  if (pt === 'mata') return topoQ(c) + `<div class="folha">${tr}${M.telaMata(mt, uMata(c))}${velha(c)}</div>`;
   const op = [['geral', 'Geral'], ['casa', 'Em casa'], ['fora', 'Fora'], ['graf', 'Gráfico']], esq = D.escondidos(c).length, ns = esq ? `<p class="nota">Sem contar ${esq === 1 ? 'o jogo silenciado' : `os ${esq} jogos silenciados`}.</p>` : '';
-  if (lado === 'graf') return topoC('Classificação', c) + `<div class="folha">${abas(op, lado, 'lado')}${grafico(c)}${ns}${velha(c)}</div>`;
-  const l = { casa: 'h', fora: 'a' }[lado], v = l ? D.parcial(l, c) : tab, [z1, zn, z2] = ZONA[c] || ZONA[D.base(c)], mm = l ? [] : D.mataMata(c);
-  return topoC('Classificação', c) + `<div class="folha">${abas(op, lado, 'lado')}${ns}<p class="dica">Role pro lado: gols, aproveitamento, clean sheets e últimos 5</p><div class="rola" tabindex="0" role="region" aria-label="Tabela, role pro lado pra ver mais"><table><thead><tr><th scope="col"><span class="sr">Time</span></th>${[['Pts', 'Pontos'], ['J', 'Jogos'], ['V', 'Vitórias'], ['E', 'Empates'], ['D', 'Derrotas'], ['SG', 'Saldo de gols'], ['GP', 'Gols marcados'], ['GC', 'Gols sofridos'], ['Aprov.', 'Aproveitamento'], ['CS', 'Clean sheets'], ['Últimos 5', 'Últimos 5 jogos, o mais recente à direita']].map(([a, b]) => `<th scope="col" title="${b}">${a}</th>`).join('')}</tr></thead><tbody>${v.map(t => { const g = D.doTime(t.id, l, c); return `<tr class="${t.id === D.eu ? 'che' : ''} ${l ? '' : t.pos <= z1 ? 'z1' : t.pos > v.length - z2 ? 'z2' : ''}"><td><span class="t"><i>${t.pos}</i>${esc(t.id, 22)}<span>${h(t.n)}</span></span></td><td class="pt">${t.pt}</td><td>${t.j}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td>${sg(t.sg)}</td><td>${t.gp}</td><td>${t.gc}</td><td>${pc(t.pt, t.j * 3)}</td><td>${g.filter(x => !x.q).length}</td><td>${forma(g.slice(-5).map(x => x.r))}</td></tr>`; }).join('')}</tbody></table></div>
-${l ? '' : `<div class="zona"><span><i style="background:var(--z1)"></i>${zn}</span><span><i style="background:var(--vivo)"></i>Rebaixamento</span></div>`}<p class="nota">CS é o total de jogos sem sofrer gol. Nos últimos 5, o jogo mais recente fica à direita.${D.base(c) === 'bra.camp.paulista' ? ' A tabela conta só a 1ª fase.' : c === 'bra.1' ? ' A zona da Libertadores pode crescer conforme os campeões das copas.' : ''}</p>${velha(c)}
-${!l && D.mataOculto(c) ? '<p class="nota">Parte do mata-mata está escondida por causa do jogo silenciado.</p>' : ''}${mm.map(([n, js]) => `<div class="tit"><h2>${n}</h2></div>${js.map(linha).join('')}`).join('')}</div>`;
+  if (lado === 'graf') return topoQ(c) + `<div class="folha">${tr}${abas(op, lado, 'lado')}${grafico(c)}${ns}${velha(c)}</div>`;
+  const l = { casa: 'h', fora: 'a' }[lado], v = l ? D.parcial(l, c) : tab, [z1, zn, z2] = ZONA[c] || ZONA[D.base(c)];
+  return topoQ(c) + `<div class="folha">${tr}${abas(op, lado, 'lado')}${ns}<p class="dica">Role pro lado: gols, aproveitamento, clean sheets e últimos 5</p><div class="rola" tabindex="0" role="region" aria-label="Tabela, role pro lado pra ver mais"><table><thead><tr><th scope="col"><span class="sr">Time</span></th>${[['Pts', 'Pontos'], ['J', 'Jogos'], ['V', 'Vitórias'], ['E', 'Empates'], ['D', 'Derrotas'], ['SG', 'Saldo de gols'], ['GP', 'Gols marcados'], ['GC', 'Gols sofridos'], ['Aprov.', 'Aproveitamento'], ['CS', 'Clean sheets'], ['Últimos 5', 'Últimos 5 jogos, o mais recente à direita']].map(([a, b]) => `<th scope="col" title="${b}">${a}</th>`).join('')}</tr></thead><tbody>${v.map(t => { const g = D.doTime(t.id, l, c); return `<tr class="${t.id === D.eu ? 'che' : ''} ${l ? '' : t.pos <= z1 ? 'z1' : t.pos > v.length - z2 ? 'z2' : ''}"><td><span class="t"><i>${t.pos}</i>${esc(t.id, 22)}<span>${h(t.n)}</span></span></td><td class="pt">${t.pt}</td><td>${t.j}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td>${sg(t.sg)}</td><td>${t.gp}</td><td>${t.gc}</td><td>${pc(t.pt, t.j * 3)}</td><td>${g.filter(x => !x.q).length}</td><td>${forma(g.slice(-5).map(x => x.r))}</td></tr>`; }).join('')}</tbody></table></div>
+${l ? '' : `<div class="zona"><span><i style="background:var(--z1)"></i>${zn}</span><span><i style="background:var(--vivo)"></i>Rebaixamento</span></div>`}<p class="nota">CS é o total de jogos sem sofrer gol. Nos últimos 5, o jogo mais recente fica à direita.${D.base(c) === 'bra.camp.paulista' ? ' A tabela conta só a 1ª fase.' : c === 'bra.1' ? ' A zona da Libertadores pode crescer conforme os campeões das copas.' : ''}</p>${velha(c)}</div>`;
 }
 
 /* ---------- estatísticas do campeonato ---------- */
@@ -408,10 +424,11 @@ async function desenha(novo = false) {
   catch (e) { console.warn(e); x = null; }
   clearTimeout(espera); if (n !== vez) return;
   caiu = falhou || x === null; agenda(); if (!caiu) aviso('');
-  if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = topo('Camisa 12', '', !!b) + `<div class="folha">${erro}</div>`; }
+  if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = (a === 'tabela' ? topoQ(qualQ()) : topo('Camisa 12', '', !!b)) + `<div class="folha">${erro}</div>`; } // na Tabela, a troca de campeonato continua à mão
   if (x === ultimo) return;
-  const ro = ['.rola', '.abas:not(.cheia)'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
+  const ro = ['.rola', '.abas:not(.cheia)', '.camps'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
   tela.innerHTML = ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; });
+  const cp = $('.camps [aria-pressed=true]'), cx = cp?.parentElement; if (cx && (cp.offsetLeft < cx.scrollLeft || cp.offsetLeft + cp.offsetWidth > cx.scrollLeft + cx.clientWidth)) cx.scrollLeft = cp.offsetLeft - 20;
 }
 // Aba do time: o jogo ao vivo, ou o último. Resultado com mais de 7 dias dá lugar ao próximo, como no topo.
 function jogoTab() { const v = D.semPista(chel).filter(j => !D.parado(j)); const u = v.findLast(j => j.ok), p = v.find(pre); return (v.find(j => j.s === 'in') || (p && u && Date.now() - Date.parse(u.d) > 6048e5 ? p : u) || v[0])?.id; }
@@ -459,10 +476,10 @@ document.addEventListener('click', e => {
   if (s.spoiler) { spoiler = true; return desenha(); }
   if (s.cht) { chT = +s.cht; chSel = null; return desenha(); }
   const foco = Object.entries(s)[0];
-  if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.camp) { camp = s.camp; gSel = null; } else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
+  if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.camp) { camp = s.camp; gSel = parte = conf = null; } else if (s.parte) parte = s.parte; else if (s.conf) conf = s.conf; else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
   if (s.cat || s.modo || s.camp) { // marca o toque na hora e avisa se a rede demorar
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ultimo = '';
-    const n = vez + 1; setTimeout(() => { if (n === vez && !ultimo) { tela.querySelectorAll('.rk,.rx,.nota,.vazio,.info,.folha>h2,.folha>h3' + (s.camp ? ',.rola,.zona,.dica,.tit,.jg,.graf,.gl,.gb,.lista' : '')).forEach(x => x.remove()); $('.folha').insertAdjacentHTML('beforeend', busca); } }, 150);
+    const n = vez + 1; setTimeout(() => { if (n === vez && !ultimo) { if (s.camp && rota().a === 'tabela') $('.folha').textContent = ''; tela.querySelectorAll('.rk,.rx,.nota,.vazio,.info,.folha>h2,.folha>h3' + (s.camp ? ',.rola,.zona,.dica,.tit,.jg,.graf,.gl,.gb,.lista' : '')).forEach(x => x.remove()); $('.folha').insertAdjacentHTML('beforeend', busca); } }, 150);
   }
   desenha().then(() => { if (s.rod) return; const q = document.querySelector(`[data-${foco[0]}="${foco[1]}"]`); q?.focus({ preventScroll: true }); if (s.cat) q?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 });

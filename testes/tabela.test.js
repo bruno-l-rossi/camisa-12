@@ -22,7 +22,7 @@ test('vitórias desempatam antes do saldo', () => {
   const v = D.parcial('h', A), dez = v.find(t => t.id === '10'), onze = v.find(t => t.id === '11'); assert.equal(dez.pt, 4); assert.equal(onze.pt, 1);
   assert.deepEqual(D.doTime('2029', null, A).map(x => x.r), ['V', 'D', 'V']);
 });
-test('mata-mata aparece por fase', () => assert.deepEqual(D.mataMata(A).map(([n, js]) => [n, js.map(j => j.id)]), [['Final', ['7']]]));
+test('mata-mata aparece por fase', () => { const f = D.mata(A).vagas[2][0]; assert.equal(f.js[0].id, '7'); assert.equal(f.t[f.v], '2029'); });
 test('jogo silenciado sai da tabela somada e do gráfico', () => {
   D.silencia('3', true); assert.equal(D.escondidos(A).length, 1); assert.deepEqual(D.doTime('2029', null, A).map(x => x.r), ['V', 'V']); D.silencia('3', false); assert.equal(D.escondidos(A).length, 0);
 });
@@ -37,8 +37,12 @@ test('com os mesmos pontos, 1 vitória passa na frente de 3 empates com saldo me
   const t = D.posicoes(`${B}@2025`).at(-1).t; assert.equal(t['10'].pt, 3); assert.equal(t['11'].pt, 3); assert.equal(t['2029'].pt, 3); assert.ok(t['10'].pos < t['2029'].pos && t['2029'].pos < t['11'].pos);
 });
 test('última rodada silenciada esconde o mata-mata, e rodada antiga não', () => {
-  D.silencia('5', true); assert.deepEqual(D.mataMata(A), []); assert.equal(D.mataOculto(A), true); D.silencia('5', false); assert.equal(D.mataOculto(A), false);
-  D.silencia('1', true); assert.equal(D.mataMata(A).length, 1); D.silencia('1', false);
+  D.silencia('5', true); { const m = D.mata(A); assert.equal(m.tem, false); assert.equal(m.oculto, true); } D.silencia('5', false); assert.equal(D.mata(A).oculto, false);
+  D.silencia('1', true); assert.equal(D.mata(A).tem, true); D.silencia('1', false);
+});
+test('1ª fase com nome novo na fonte: a última rodada silenciada continua escondendo o mata-mata', () => {
+  const js = D.todos(A).filter(j => j.f === 'league-phase'); assert.ok(js.length); js.forEach(j => { j.f = '1st-phase'; }); D.silencia('5', true);
+  try { const m = D.mata(A); assert.equal(m.tem, false); assert.equal(m.oculto, true); } finally { D.silencia('5', false); js.forEach(j => { j.f = 'league-phase'; }); }
 });
 test('cópia parada no meio do campeonato é baixada de novo depois que ele acaba', async () => {
   const meio = JSON.parse(guarda([br[0], { ...br[1], ok: false, gh: null, ga: null, s: 'pre' }])); meio.t = Date.parse('2024-02-05T12:00Z'); arm['pc:jogos:bra.1:2024'] = JSON.stringify(meio);

@@ -22,7 +22,8 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Receber avisos:** só do seu time (escalação, gols e fim de jogo), do campeonato inteiro ou nenhum. Dá pra mudar no sino. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti".
 
-- **Ver a tabela** do campeonato do seu time: geral, em casa e fora. No Paulista, o mata-mata vem embaixo. O Palmeiras tem 2 tabelas, e a troca fica no topo da tela.
+- **Ver a tabela** do campeonato do seu time: geral, em casa e fora. A troca de campeonato fica no topo da tela.
+- **Ver o mata-mata** em chave, das oitavas ao título: Paulista, Libertadores, Copa do Brasil, FA Cup e Copa da Liga. Toque num confronto pra ver ida, volta e pênaltis. Quem passa já aparece na fase seguinte, e a outra vaga fica "A definir". Paulista e Libertadores têm um botão pra 1ª fase ou grupos.
 - **Comparar times no gráfico:** a posição do seu time e dos 4 primeiros, rodada a rodada. Dá pra tirar e adicionar times.
 - **Ver os rankings:** gols, assistências, desarmes e outros, de jogadores e de times.
 - **Ver o raio-x do time:** a posição dele no campeonato em cada número, do ataque à disciplina.

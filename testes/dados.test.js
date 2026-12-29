@@ -12,3 +12,8 @@ test('mata-mata silenciado não entrega quem passou, nem na agenda nem na rodada
   D.silencia('1', true); assert.deepEqual(ids(D.semPista([js[0], js[2]])), ['1']); assert.deepEqual(ids(D.rodadas(L)[102]), ['4']); assert.deepEqual(ids(D.rodadas(L)[101]), ['1', '2']);
   D.silencia('1', false); assert.deepEqual(ids(D.rodadas(L)[102]), ['3', '4']);
 });
+test('copa silenciada: some o que entrega quem passou, e jogo de grupo não esconde outro de grupo', () => {
+  const c = (id, d, lg, o) => ({ id, d: `2025-${d}T20:00Z`, lg, h: { id: '1' }, a: { id: '2' }, s: 'post', ok: true, st: 'STATUS_FULL_TIME', ...o }), L = 'CONMEBOL Libertadores';
+  const xs = [c('g1', '04-09', L, { gr: 1 }), c('g2', '04-16', L, { gr: 1 }), c('oit', '08-12', L), c('fin', '11-28', L), c('int', '12-10', 'FIFA Intercontinental Cup'), c('cb', '12-06', 'Copa do Brasil')], sem = id => { D.silencia(id, true); const r = ids(D.semPista(xs)); D.silencia(id, false); return r; };
+  assert.deepEqual(sem('g1'), ['g1', 'g2', 'cb']); assert.deepEqual(sem('fin'), ['g1', 'g2', 'oit', 'fin', 'cb']);
+});
