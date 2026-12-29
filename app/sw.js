@@ -27,19 +27,32 @@ let olhou = 0; // 1 conferida por minuto basta. Espera 3 s: a tela que está abr
 const renova = async () => { if (Date.now() - olhou < 6e4) return; olhou = Date.now(); try { await new Promise(f => setTimeout(f, 3000)); if (await confere()) await avisa(); } catch { olhou = 0; /* sem sinal: segue com a guardada */ } };
 self.addEventListener('install', e => { self.skipWaiting(); olhou = Date.now(); e.waitUntil(confere().then(async m => { if (m) await avisa(); })); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Os do app e os que foram silenciados aqui, pelo botão da notificação, e o app ainda não recolheu.
+const leLista = async k => { try { return (await (await (await caches.open('silenciados')).match(k)).json()).map(String); } catch { return []; } };
+const silenciados = async () => [...new Set([...await leLista('/silenciados'), ...await leLista('/pedidos')])];
+async function silencia(ids) {
+  await (await caches.open('silenciados')).put('/pedidos', Response.json([...new Set([...await leLista('/pedidos'), ...ids])]));
+  const mudos = await silenciados(); // antes de avisar o app, que recolhe `/pedidos` na hora
+  for (const n of await self.registration.getNotifications()) if ((n.data?.ids || []).some(i => ids.includes(i))) n.close(); // a escalação do mesmo jogo
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('silenciou');
+  // Sem time nem campeonato, o servidor troca só a lista de silenciados. Sem sinal, o app avisa quando abrir; até lá, o aviso chega sem placar.
+  try { const s = await self.registration.pushManager.getSubscription(); if (s) await fetch('/api/inscrever', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: s.toJSON(), mudos }) }); } catch { /* o app tenta de novo */ }
+}
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { /* aviso sem texto */ }
   e.waitUntil((async () => {
-    let m = []; try { m = await (await (await caches.open('silenciados')).match('/silenciados')).json(); } catch { /* nada silenciado */ }
+    const m = await silenciados();
     // O celular exige mostrar algo a cada aviso recebido, então o texto sai neutro.
-    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, mudo: d.mudo, url: '/#/inicio' };
+    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, mudo: d.mudo, url: '/#/inicio' }; // sem `ids`: fica sem o botão
     // Gol anulado só corrige o placar de quem ainda está na tela, sem som. Se a notificação já foi limpa, não aparece nada.
     if (d.mudo && !(await self.registration.getNotifications({ tag: d.tag })).length) return;
-    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag && !d.mudo, silent: !!d.mudo, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/' } });
+    const ids = (d.ids || []).map(String), botao = ids.length && !/^Fim de jogo/m.test(d.texto || ''); // jogo que acabou não tem mais o que esconder. No iPhone o botão não aparece
+    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag && !d.mudo, silent: !!d.mudo, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/', ids }, ...(botao && { actions: [{ action: 'silenciar', title: 'Silenciar jogo' }] }) });
   })());
 });
 self.addEventListener('notificationclick', e => {
-  e.notification.close(); const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.notification.close(); if (e.action === 'silenciar') return e.waitUntil(silencia(e.notification.data?.ids || []));
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async cs => { const c = cs[0]; if (c) { await c.focus(); try { return await c.navigate(url); } catch { /* cai pra abrir */ } } return self.clients.openWindow(url); }));
 });
 // O app abre na hora com a versão guardada, com ou sem sinal, e confere a nova por trás. Ela entra na abertura seguinte.

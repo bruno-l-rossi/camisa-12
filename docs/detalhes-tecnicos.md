@@ -93,8 +93,10 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - Mata-mata do Paulista aparece como Quartas, Semifinal e Final, depois da última rodada. Com um jogo dele silenciado, os confrontos seguintes daqueles 2 times ficam escondidos.
 - O vigia manda até 32 avisos por volta, porque o plano grátis aceita 50 chamadas. Jogo que passa da meia-noite de Nova York pede 1 busca a mais, e o lote diminui junto. O resto da fila sai 1 segundo depois.
 - Se houver jogo silenciado no campeonato, o cartão de posição do Palmeiras e do Capivariano some até ele ser reativado.
-- Avisos por time e campeonato (`campos` e `padrao`, em `app/times.js`): `todos` são os gols e o fim de todos os jogos, com o placar final, mais a escalação do time; `time` é só o jogo dele; `nada` não avisa. Torneio fora da lista, como a Champions, segue `outros`, que não aceita `todos`.
-- O cartão "Campeonato inteiro" da 1ª abertura liga `todos` na Premier League (Chelsea), no Paulista e no Brasileirão (Palmeiras) ou no Paulista (Capivariano), e `time` nas copas.
+- Avisos por time e campeonato (`campos` e `padrao`, em `app/times.js`): `todos` são os gols e o fim de todos os jogos, com o placar final, mais a escalação do time; `time` é só o jogo dele; `nada` não avisa. Torneio fora da lista (Recopa, Supercopa, Champions, amistoso) segue `outros`, que não aparece na tela: vale `time` quando o time tem algum campeonato ligado (`completa`, em `app/times.js`).
+- Na 1ª abertura, a lista vem vazia. O que a pessoa marca é rascunho (`rascunho` e `confirma`, em `app/avisos.js`): nada é pedido ao celular nem mandado ao servidor antes do Confirmar.
+- Silenciar pela notificação: o `sw.js` não lê o localStorage, então anota o jogo em `/pedidos`, no cache `silenciados`, e manda a lista nova ao servidor sem mexer nos times. O app recolhe esses pedidos ao abrir, antes de mostrar a tela.
+- Convite pra instalar: o `index.html` guarda o `beforeinstallprompt` do Chrome em `window.instala`. Sem esse aviso do navegador, o Android não mostra o cartão.
 - Quem se inscreveu na versão de 1 time segue com a mesma escolha. Em "Campeonato inteiro", passa a receber também o fim de todas as partidas. O pedido vira o formato novo quando a pessoa abre o app.
 - Jogo entre 2 times ligados: 1 notificação de placar e 1 de escalação pra cada time.
 - Trocar de time no app não mexe nos avisos. Se o time novo nunca foi ligado, um recado leva ao sino.

@@ -2,10 +2,10 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { cabe } from '../servidor/push.js';
 // Roda o app/sw.js de verdade com um celular de mentira: `tela` são as notificações visíveis.
 function celular(mudos = []) {
-  const ouve = {}, c = { tela: [], abas: [], abriu: [] }, self = { location: { origin: 'https://x.dev' }, clients: { matchAll: async () => c.abas, openWindow: async u => { c.abriu.push(u); } }, addEventListener: (n, f) => { ouve[n] = f; }, registration: { getNotifications: async ({ tag }) => c.tela.filter(x => x.tag === tag), showNotification: async (title, o) => { await null; c.tela = [...c.tela.filter(x => !o.tag || x.tag !== o.tag), { title, ...o }]; } } };
-  vm.runInNewContext(fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), { self, String, URL, caches: { open: async () => ({ match: async () => Response.json(mudos) }) } });
+  const ouve = {}, c = { tela: [], abas: [], abriu: [], pedidos: [], posts: [], rede: true }, self = { location: { origin: 'https://x.dev' }, clients: { matchAll: async () => c.abas, openWindow: async u => { c.abriu.push(u); } }, addEventListener: (n, f) => { ouve[n] = f; }, registration: { pushManager: { getSubscription: async () => ({ toJSON: () => ({ endpoint: 'e' }) }) }, getNotifications: async ({ tag } = {}) => c.tela.filter(x => !tag || x.tag === tag).map(x => Object.assign(x, { close: () => { c.tela = c.tela.filter(y => y !== x); } })), showNotification: async (title, o) => { await null; c.tela = [...c.tela.filter(x => !o.tag || x.tag !== o.tag), { title, ...o }]; } } };
+  vm.runInNewContext(fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), { self, String, URL, Response, AbortSignal, fetch: async (u, o) => { if (!c.rede) throw new Error('sem rede'); c.posts.push([u, JSON.parse(o.body)]); return new Response('{}'); }, caches: { open: async () => ({ match: async k => Response.json(k === '/pedidos' ? c.pedidos : mudos), put: async (k, r) => { assert.equal(k, '/pedidos'); c.pedidos = await r.json(); } }) } });
   c.chega = async (...as) => { const p = []; as.forEach(a => ouve.push({ data: { json: () => JSON.parse(cabe(a)) }, waitUntil: x => p.push(x) })); await Promise.all(p); };
-  c.toca = async n => { let p; ouve.notificationclick({ notification: { ...n, close: () => { c.tela = c.tela.filter(x => x !== n); } }, waitUntil: x => { p = x; } }); await p; };
+  c.toca = async (n, action = '') => { let p; ouve.notificationclick({ action, notification: { ...n, close: () => { c.tela = c.tela.filter(x => x !== n); } }, waitUntil: x => { p = x; } }); await p; };
   return c;
 }
 const aviso = (id, titulo, texto) => ({ titulo, texto, tag: 'jogo-' + id, ids: [id], url: '/#/jogo/' + id });
@@ -68,4 +68,13 @@ test('site no meio da publicação: arquivo antigo que não encaixa no novo segu
 test('os arquivos de verdade encaixam: a conferência não pode travar a atualização', async () => {
   const site = { v: 'x' }; for (const f of fs.readdirSync(new URL('../app/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'sw.js')) site['/' + f] = fs.readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
   const g = guarda(site); await g.instala(); assert.equal(await g.abre('/app.js'), site['/app.js']);
+});
+test('Silenciar jogo na notificação: fecha as do jogo, avisa o servidor e o app, e o próximo gol chega sem placar', async () => {
+  const c = celular(['5']), app = []; c.abas = [{ postMessage: m => app.push(m) }]; await c.chega(aviso('1', 'A [1] - 0 B', 'X'), { ...aviso('1', 'A x B', '4-3-3'), tag: 'jogo-1-363' }, aviso('2', 'C 1 - 0 D', 'Y'));
+  assert.equal(JSON.stringify(c.tela[0].actions), '[{"action":"silenciar","title":"Silenciar jogo"}]'); await c.toca(c.tela[0], 'silenciar'); assert.deepEqual(c.tela.map(x => x.title), ['C 1 - 0 D']); assert.deepEqual(c.abriu, []); assert.deepEqual(app, ['silenciou']);
+  assert.deepEqual(c.posts, [['/api/inscrever', { sub: { endpoint: 'e' }, mudos: ['5', '1'] }]]); await c.chega(aviso('1', 'A [2] - 0 B', 'Z')); const n = c.tela.at(-1); assert.equal(n.title, 'Atualização da rodada'); assert.equal(n.actions, undefined);
+});
+test('Silenciar sem sinal vale no celular na hora; fim de jogo e aviso de teste não têm o botão', async () => {
+  const c = celular(); c.rede = false; await c.chega(aviso('1', 'A [1] - 0 B', 'X')); await c.toca(c.tela[0], 'silenciar'); assert.deepEqual(c.pedidos, ['1']); await c.chega(aviso('1', 'A [2] - 0 B', 'Z')); assert.equal(c.tela[0].title, 'Atualização da rodada');
+  c.tela = []; await c.chega(aviso('2', 'C 1 - 0 D', 'Fim de jogo'), aviso('3', 'E 1 - [1] F', "Fim de jogo\nZé 90'"), { titulo: 'Avisos ligados', texto: 'x', tag: 'teste', url: '/' }); assert.ok(c.tela.every(x => !x.actions));
 });

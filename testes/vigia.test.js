@@ -75,3 +75,7 @@ test('jogo que passa da meia-noite da fonte: gol e fim não se perdem, e depois 
   assert.equal(await em('2027-04-08T02:10:00Z', 'in', 0), 0); assert.equal(await em('2027-04-08T03:59:50Z', 'in', 0), 0); assert.equal(await em('2027-04-08T04:01:00Z', 'in', 1), 1); assert.equal(await em('2027-04-08T04:03:00Z', 'post', 1), 1);
   await em('2027-04-08T04:04:00Z', 'post', 1); pedidos.length = 0; assert.equal(await em('2027-04-08T04:05:00Z', 'post', 1), 0); assert.deepEqual(pedidos, ['20270408']);
 });
+test('silenciar pela notificação troca só os silenciados: times e campeonatos ficam como estavam', async () => {
+  const { m, sub, api } = await monta(), quer = { che: { 'eng.1': 'todos' }, pal: { outros: 'time' } }; await api({ sub: sub('x'), mudos: [], quer, novo: true }); const lido = () => [...m].find(([k]) => k.startsWith('ap:'))[1], antes = lido().quer;
+  assert.equal(await api({ sub: sub('x'), mudos: ['9'] }), 200); assert.deepEqual(lido().quer, antes); assert.deepEqual(lido().mudos, ['9']);
+});

@@ -88,7 +88,7 @@ function inicio() {
 function inicioTime(v) {
   if (!chel.length) return falhou ? erro : busca; // a agenda chega depois da rodada
   const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = v.filter(x => x.ok && !D.mudo(x.id)).reverse().slice(0, D.time.completo ? 99 : 20);
-  return `${posicao()}${A.estado === 'ligado' || A.recusou() ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
+  return `${posicao()}${convite()}${A.estado === 'ligado' || A.recusou() ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
 }
 function inicioRodada(rs, ks, at) {
   const r = rod && rs[rod] ? rod : at, v = rs[r], i = ks.indexOf(r);
@@ -97,9 +97,17 @@ function inicioRodada(rs, ks, at) {
 ${r !== at ? `<button class="atual" data-rod="${at}">Voltar à rodada atual</button>` : ''}${v.map(linha).join('')}`;
 }
 
+// Convite pra pôr o app na tela inicial, pra quem abriu pelo navegador. No Android, o Chrome avisa que dá pra instalar (index.html guarda o pedido dele).
+function convite() {
+  const ios = A.falta(); if (E.dispensou || A.instalado() || !(ios || window.instala)) return '';
+  return `<div class="cx conv"><span><b>Coloque o Camisa 12 na tela inicial</b><small>${ios ? 'Toque em Compartilhar e em Adicionar à Tela de Início. No iPhone, os avisos só chegam por lá.' : 'Abre pelo ícone e em tela cheia.'}</small></span><button class="xis" data-dispensa aria-label="Dispensar o convite">${I.x}</button>${ios ? '' : '<button data-instala>Instalar</button>'}</div>`;
+}
+addEventListener('instala', () => { ultimo = ''; desenha(); });
+addEventListener('appinstalled', () => { window.instala = null; ultimo = ''; desenha(); recado('Instalado. Abra pelo ícone na tela inicial.'); });
 // Cartão de avisos, só pra quem ainda não ligou nem disse que não quer. Some quando o endereço não tem o serviço.
 const IMPEDE = { instalar: ['Avisos', 'No iPhone, primeiro coloque o app na Tela de Início: Compartilhar, Adicionar à Tela de Início. Depois abra por lá.'], bloqueado: ['Avisos bloqueados', 'Libere as notificações deste app nos ajustes do celular.'] };
 function avisos() {
+  if (A.estado === 'instalar') return ''; // o convite já explica
   const t = IMPEDE[A.estado] || (A.estado && ['Avisos', `Escalação, gols e fim de jogo do ${D.time.n}, ou o campeonato inteiro.`]);
   return t ? `<div class="cx">${I.mudo}<span><b>${t[0]}</b><small>${t[1]}</small></span>${IMPEDE[A.estado] ? '' : '<button data-janela="avisos">Escolher</button>'}</div>` : '';
 }
@@ -107,8 +115,9 @@ function avisos() {
 /* ---------- time, avisos e tema ---------- */
 // 1ª abertura: 3 perguntas, 1 por tela. Depois, só o time, e só pra quem desligou o "lembrar".
 const etapas = () => E.feito ? ['time'] : ['time', ...(A.pode() ? ['avisos'] : []), 'tema'];
-let passo = !E.feito ? E.time ? 'avisos' : 'time' : E.lembra ? '' : 'time', era = 0, detalhe = false, avAberto = null, avDiz = '';
+let passo = !E.feito ? E.time ? 'avisos' : 'time' : E.lembra ? '' : 'time', era = 0, avAberto = null, avDiz = '';
 if (passo && !etapas().includes(passo)) passo = 'tema';
+const abreLista = () => { if (passo === 'avisos' && !A.falta()) A.rascunho(); }; abreLista();
 D.escolheTime(E.time);
 // Quem chega pelo toque num aviso vê o jogo primeiro.
 const perguntando = () => !!passo && !(E.feito && rota().a === 'jogo' && rota().b);
@@ -118,29 +127,45 @@ function cores() {
   document.body.toggleAttribute('data-esc', perguntando()); $('meta[name=theme-color]').content = getComputedStyle(R).getPropertyValue(perguntando() ? '--folha' : '--topo').trim();
 }
 escuro.addEventListener('change', cores);
-const agoraE = () => ({ passo, time: E.time, tema: E.tema, lembra: E.lembra, feito: E.feito, etapas: etapas(), avisos: E.time ? A.modoDe(E.time) : '', nivel: A.nivelDe, aberto: avAberto, detalhe, iphone: A.estado === 'instalar' }), util = () => ({ esc, I });
+const agoraE = () => ({ passo, time: E.time, tema: E.tema, lembra: E.lembra, feito: E.feito, etapas: etapas(), nivel: A.nivelDe, iphone: A.falta() }), util = () => ({ esc, I });
+let trocou = 0; // hora em que a pergunta mudou
 function vai(p) {
-  passo = p; if (!p && !E.feito) E.termina();
+  if (p !== passo) trocou = Date.now(); passo = p; abreLista(); if (!p && !E.feito) E.termina();
   desenha(true).then(() => { scrollTo(0, 0); (perguntando() ? $('.esco h1') : $('.topo .tt'))?.focus({ preventScroll: true }); }); ciclo();
 }
 function poeTime(k) {
   const muda = k !== E.time || !chel.length; E.poeTime(k); D.escolheTime(k); if (!muda) return;
-  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = ''; detalhe = false; abreGuardado();
+  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = ''; abreGuardado();
 }
 // Mostra na hora o que ficou no celular; a busca vem por trás e corrige.
 function abreGuardado() { const g = E.time && D.guardado(); if (g) { chel = g.agenda; tab = g.tab; posBr = g.pos; } }
 // Janelas que sobem de baixo: sino e engrenagem.
 let qual = '';
 function janela(k) {
-  const j = $('#janela'), y = j.scrollTop; if (!j.open) { avAberto = null; avDiz = ''; } qual = k; j.innerHTML = k === 'conf' ? P.janelaConf(agoraE(), util()) : P.janelaAvisos(agoraE(), util(), IMPEDE[A.estado], avDiz); j.scrollTop = y;
+  const j = $('#janela'), y = j.scrollTop; if (!j.open) avDiz = ''; qual = k; j.innerHTML = k === 'conf' ? P.janelaConf(agoraE(), util()) : P.janelaAvisos(agoraE(), util(), IMPEDE[A.estado], avDiz); j.scrollTop = y;
   j.setAttribute('aria-label', k === 'conf' ? 'Configurações' : 'Avisos'); if (!j.open) { j.showModal(); (k === 'conf' && j.querySelector('[aria-pressed=true]') || j.querySelector('button')).focus({ preventScroll: true }); }
 }
-const refaz = foco => { janela(qual); $(`#janela ${foco}`)?.focus({ preventScroll: true }); };
+// O destaque acompanha os botões se a tela mudar de tamanho ou o sino aparecer depois.
+function guia() {
+  const g = $('#guia'), bs = [...document.querySelectorAll('.topo [data-janela]')]; if (!E.guia || perguntando() || rota().a !== 'inicio' || !bs.length || document.querySelector('dialog[open]:not(#guia)')) return;
+  const x = P.guia(util(), bs.length > 1 && (A.aceso() ? I.sino : I.mudo)); if (guia.x !== x) g.innerHTML = guia.x = x;
+  if (!g.open) { scrollTo(0, 0); g.showModal(); }
+  const r = bs.map(b => b.getBoundingClientRect()), l = Math.min(...r.map(q => q.left)), d = Math.max(...r.map(q => q.right)), f = $('.foco').style; f.left = l + 'px'; f.top = r[0].top + 'px'; f.width = d - l + 'px'; f.height = r[0].height + 'px';
+  $('.dica1').style.top = r[0].bottom + 16 + 'px';
+}
+$('#guia').addEventListener('close', () => { E.viuGuia(); }); addEventListener('resize', () => $('#guia').open && guia());
+// Janela dos campeonatos de 1 time, por cima da lista do sino ou da 1ª abertura.
+function janelaTime(k) {
+  const j = $('#doTime'), y = j.scrollTop; avAberto = k; j.innerHTML = P.janelaTime(agoraE(), util(), k, avDiz); j.scrollTop = y;
+  j.setAttribute('aria-label', `Avisos do ${TIMES[k].n}`); if (!j.open) { j.showModal(); j.querySelector('h2').focus({ preventScroll: true }); }
+}
+$('#doTime').addEventListener('close', () => { const k = avAberto; avAberto = null; $(`${qual ? '#janela ' : ''}[data-abre="${k}"]`)?.focus({ preventScroll: true }); });
+const refaz = foco => { if (qual) janela(qual); if (avAberto) janelaTime(avAberto); $(`${avAberto ? '#doTime' : '#janela'} ${foco}`)?.focus({ preventScroll: true }); };
 // Troca na lista de avisos. Na 1ª abertura ela é rascunho e só vale no Confirmar; no sino, vale na hora.
 function mudaAvisos(foco) {
-  if (perguntando()) return desenha().then(() => $(foco)?.focus({ preventScroll: true }));
+  if (perguntando()) { if (avAberto) refaz(foco); return desenha().then(() => { if (!avAberto) $(foco)?.focus({ preventScroll: true }); }); }
   avDiz = ''; const p = A.aplica(); refaz(foco);
-  p.then(t => { if (t === null) return; avDiz = t; if (qual === 'avisos') $('#janela').contains(document.activeElement) ? refaz(foco) : janela(qual); else recado(t); ultimo = ''; desenha(); });
+  p.then(t => { if (t === null) return; avDiz = t; if (qual === 'avisos') { const f = document.activeElement?.closest('dialog'); f ? refaz(foco) : (janela(qual), avAberto && janelaTime(avAberto)); } else recado(t); ultimo = ''; desenha(); });
 }
 const mandaAvisos = () => A.aplica().then(t => { recado(t); ultimo = ''; desenha(); });
 $('#janela').addEventListener('close', () => { const q = qual; qual = ''; if (perguntando()) return; $(`.topo [data-janela="${q}"]`)?.focus({ preventScroll: true }); });
@@ -434,10 +459,11 @@ async function desenha(novo = false) {
   clearTimeout(espera); if (n !== vez) return;
   caiu = falhou || x === null; agenda(); if (!caiu) aviso('');
   if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = (a === 'tabela' ? topoQ(qualQ()) : a === 'numeros' ? topoQ(qualE(), 'Estatísticas') : topo('Camisa 12', '', !!b)) + `<div class="folha">${erro}</div>`; } // a troca de campeonato continua à mão
-  if (x === ultimo) return;
+  if (x === ultimo) return guia();
   const ro = ['.rola', '.abas:not(.cheia)', '.camps'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
   tela.innerHTML = ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; });
   for (const q of ['.camps', '.abas:not(.cheia)']) for (const cx of document.querySelectorAll(q)) { const cp = cx.querySelector('[aria-pressed=true]'); if (cp && (cp.offsetLeft < cx.scrollLeft || cp.offsetLeft + cp.offsetWidth > cx.scrollLeft + cx.clientWidth)) cx.scrollLeft = cp.offsetLeft - 20; }
+  guia();
 }
 // Aba do time: o jogo ao vivo, ou o último. Resultado com mais de 7 dias dá lugar ao próximo, como no topo.
 function jogoTab() { const v = D.semPista(chel).filter(j => !D.parado(j)); const u = v.findLast(j => j.ok), p = v.find(pre); return (v.find(j => j.s === 'in') || (p && u && Date.now() - Date.parse(u.d) > 6048e5 ? p : u) || v[0])?.id; }
@@ -492,17 +518,17 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if ('volta' in s) { if (pos > 0) history.back(); else poeTela('inicio'); return; }
   if ('fecha' in s) return b.closest('dialog').close();
-  if (s.janela) return janela(s.janela);
-  const per = perguntando();
-  if ('antes' in s && detalhe && passo === 'avisos') { detalhe = false; return vai('avisos'); }
+  if (s.janela) { if ($('#guia').open) $('#guia').close(); return janela(s.janela); }
+  const per = perguntando(); if (per && Date.now() - trocou < 500) return; // toque duplo não responde a pergunta seguinte
   if ('antes' in s) return vai(etapas()[etapas().indexOf(passo) - 1]);
   if ('pronto' in s) { E.poeTema(E.tema); return vai(''); }
   if (s.time) { poeTime(s.time); if (per) return vai(E.feito ? '' : etapas()[1]); $('#janela').close(); if (!raiz()) irAba('inicio'); if (A.estado === 'ligado' && !A.conhece(s.time)) recado(`Avisos do ${D.time.n} desligados.`, '<button data-janela="avisos">Escolher</button>'); return vai(''); }
-  if (s.avisos) { A.poeModo(E.time, s.avisos); mandaAvisos(); return vai('tema'); }
-  if ('avlista' in s) { if (!A.times().includes(E.time)) A.poeModo(E.time, 'time'); detalhe = true; avAberto = E.time; return vai('avisos'); }
-  if ('avpronto' in s) { mandaAvisos(); detalhe = false; return vai('tema'); }
-  if (s.abre) { avAberto = avAberto === s.abre ? null : s.abre; const f = `[data-abre=${s.abre}]`; if (per) return desenha().then(() => $(f)?.focus({ preventScroll: true })); refaz(f); return avAberto && $(f).closest('.tav').scrollIntoView({ block: 'nearest' }); }
-  if (s.liga) { const sim = b.getAttribute('aria-checked') !== 'true'; A.poeTime(s.liga, sim); avAberto = sim ? s.liga : avAberto === s.liga ? null : avAberto; return mudaAvisos(`[data-liga=${s.liga}]`); }
+  if ('avpronto' in s) { A.confirma(); mandaAvisos(); return vai('tema'); }
+  if ('avpula' in s) return vai('tema');
+  if ('instala' in s) { const i = window.instala; window.instala = null; i?.prompt(); ultimo = ''; return desenha(); }
+  if ('dispensa' in s) { E.dispensa(); ultimo = ''; return desenha(); }
+  if (s.abre) return janelaTime(s.abre);
+  if (s.liga) { if (b.getAttribute('aria-checked') === 'true') A.desliga(s.liga); else if (!A.religa(s.liga)) return janelaTime(s.liga); return mudaAvisos(`[data-liga=${s.liga}]`); } // time sem escolha: a janela pergunta, e nada liga sozinho
   if (s.nv) { A.poeNivel(s.t, s.l, s.nv); return mudaAvisos(`[data-t="${s.t}"][data-l="${s.l}"][data-nv="${s.nv}"]`); }
   if (s.tema) { E.poeTema(s.tema, !per); cores(); if (!per) return refaz(`[data-tema=${s.tema}]`); return desenha().then(() => $(`button[data-tema=${s.tema}]`)?.focus({ preventScroll: true })); }
   if ('lembra' in s) { E.poeLembra(!E.lembra); if (!per) return refaz('[data-lembra]'); return desenha().then(() => $('[data-lembra]')?.focus({ preventScroll: true })); }
@@ -549,7 +575,10 @@ function adianta() {
 function agenda() { clearTimeout(ciclo.t); ciclo.t = setTimeout(ciclo, caiu || vivoJogo || D.todos().some(D.quente) || chel.some(D.quente) ? 15e3 : 6e4); }
 addEventListener('online', () => ciclo());
 // Versão nova já guardada: entra quando a pessoa sai do app, sem recarregar na cara dela.
-let nova = false; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'nova') nova = true; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return ciclo(); if (nova && !perguntando() && !document.querySelector('dialog[open]')) location.reload(); });
+let nova = false; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'nova') nova = true; if (e.data === 'silenciou') colhe(true); });
+// Jogo silenciado pela notificação entra antes de a tela aparecer, pra o placar não escapar.
+async function colhe(mostra) { const v = await A.colhe(D.listaMudos, i => D.silencia(i, true)); if (mostra) for (const i of v) await troca(i, true); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return colhe(true).then(ciclo); if (nova && !perguntando() && !document.querySelector('dialog[open]')) location.reload(); });
+await colhe(); // antes do inicia(), que manda a lista de silenciados pro servidor
 A.inicia(D.listaMudos, () => E.time || 'che').then(() => { desenha(); if (qual) janela(qual); });
 aba = rota().c; abreGuardado(); desenha(true); ciclo();

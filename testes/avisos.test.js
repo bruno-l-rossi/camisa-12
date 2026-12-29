@@ -24,7 +24,8 @@ test('escalação dos 2 times do mesmo jogo: 1 notificação pra cada, com o nom
 test('pedido estranho não passa', () => { assert.deepEqual(limpa({ che: { 'eng.1': 'todos', outros: 'todos', 'x.y': 'time' }, zz: { a: 'time' }, pal: 'oi', constructor: {} }), { che: { 'eng.1': 'todos', 'eng.fa': 'nada', 'eng.league_cup': 'nada', outros: 'nada' } }); assert.deepEqual(limpa(null), {}); });
 test('resumo de cada time cabe em 1 frase e diz a verdade', () => {
   const r = (k, v) => resumo(k, (t, l) => t === k ? v[l] : 'nada'); assert.equal(r('che', padrao('che', 'todos')), 'Premier League inteira, e só o Chelsea no resto'); assert.equal(r('pal', padrao('pal', 'time')), 'Só os jogos do Palmeiras'); assert.equal(r('cap', padrao('cap', 'nada')), 'Desligado');
-  assert.equal(r('che', { ...padrao('che', 'nada'), 'eng.1': 'todos' }), 'Premier League inteira'); assert.equal(r('che', { ...padrao('che', 'todos'), 'eng.fa': 'nada' }), 'Premier League inteira, e só o Chelsea na Copa da Liga e em outros torneios');
+  assert.equal(r('che', { ...padrao('che', 'nada'), 'eng.1': 'todos' }), 'Premier League inteira'); assert.equal(r('che', { ...padrao('che', 'todos'), 'eng.fa': 'nada' }), 'Premier League inteira, e só o Chelsea na Copa da Liga');
+  assert.equal(r('che', { 'eng.1': 'todos', 'eng.fa': 'todos', 'eng.league_cup': 'todos' }), 'Todos os jogos dos 3 campeonatos');
   for (const k in TIMES) assert.equal(campos(k).at(-1), 'outros');
 });
 test('gesto: de lado troca, na diagonal ou curto não', () => { assert.equal(lado(-40, 5), 1); assert.equal(lado(40, 5), -1); assert.equal(lado(30, 28), 0); assert.equal(lado(8, 0), 0); assert.ok(troca(-90, 500)); assert.ok(troca(40, 60)); assert.ok(!troca(40, 400)); });

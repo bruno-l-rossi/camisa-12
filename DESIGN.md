@@ -28,13 +28,16 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Jogo do topo: placar com bola rolando; resultado até 24 h antes do jogo seguinte ou por 7 dias, o que vier primeiro; depois, o próximo. O jogo do topo também aparece na lista.
 - Jogo silenciado sai do topo na hora marcada pra começar.
 - Topo: a linha do jogo à esquerda, sino e engrenagem à direita, na mesma altura e no tom do texto, com uma linha fina embaixo. Os 2 ficam longe do escudo e alinhados com a margem dos cartões.
-- 1ª abertura: 3 perguntas, 1 por tela: time, avisos e tema. Nas 2 primeiras o toque já avança. No tema o toque só mostra como fica, e o botão Confirmar abre o app. A seta volta com a resposta marcada. Quem já usava o app não vê as perguntas.
-- Avisos: só o time, campeonato inteiro ou nenhum, com o logo do campeonato no círculo. 2 campeonatos dividem o círculo ao meio. Embaixo dos 3 cartões, um botão em texto abre a lista por campeonato, com Confirmar preso no pé da tela.
-- Lista de avisos (no sino e na 1ª abertura): 1 linha por time, o do app em primeiro, com escudo, resumo em 1 frase e botão de ligar. O toque no nome abre os campeonatos, 1 time por vez, cada um com a faixa Todos, Só o time e Nada. No sino a troca vale na hora; na 1ª abertura, só no Confirmar.
+- 1ª abertura: 3 perguntas, 1 por tela: time, avisos e tema. No time o toque já avança. Nos avisos e no tema o toque só marca, e o botão no pé da tela segue. A seta volta com a resposta marcada. Quem já usava o app não vê as perguntas.
+- Pergunta dos avisos: a mesma lista do sino, com o time escolhido em primeiro e nada ligado. O botão do pé é Seguir sem avisos e vira Confirmar quando algum time liga. No iPhone, fora da Tela de Início, a tela mostra os 3 passos pra instalar.
+- Convite pra instalar: cartão no Início com o botão Instalar (Android) ou o passo a passo (iPhone). Some pra quem já instalou e não volta pra quem fechou no X.
+- Notificação de gol e de escalação tem o botão Silenciar jogo no Android. A de fim de jogo não tem.
+- Lista de avisos (no sino e na 1ª abertura): 1 linha por time, o do app em primeiro, com escudo, resumo em 1 frase e botão de ligar. O toque no nome abre a janela do time, e ligar um time sem escolha também. A janela tem a faixa Nada, Só o time e Todos: 1 pra todos os campeonatos, em cima, e 1 pra cada um. Se eles divergem, a de cima fica sem marca. Nada marcado é claro, sem a cor do time. No sino a troca vale na hora; na 1ª abertura, só no Confirmar.
+- Destaque da 1ª vez: no 1º Início depois das perguntas, a tela escurece, o sino e a engrenagem ficam acesos e 1 cartão diz pra que servem. Aparece 1 vez.
 - Deslizar pro lado troca de tela, e a tela acompanha o dedo. Tabela larga e filtros rolam primeiro. A borda do celular e os gráficos ficam de fora. Com menos movimento pedido no celular, troca sem animação.
 - Voltar do celular leva ao Início, e dali sai do app. Tocar na aba aberta sobe a tela.
 - Engrenagem: time, tema e, por último, "Lembrar minha escolha". Com ele desligado, o app pergunta só o time a cada abertura.
-- Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem disse "nenhum" não vê.
+- Quem ainda não respondeu sobre avisos vê também o cartão com o botão Escolher. Quem seguiu sem avisos não vê.
 - O time escolhido sempre marcado em fundo claro nas listas.
 - Texto a partir de 12 px (11 px só nas marcações do campo). Botões de navegação a partir de 44 px.
 - Cor do time na esquerda da tabela: 4 primeiros (Premier League), zona da Libertadores (Brasileirão: 7 em 2026, 5 em 2027) ou os 8 do mata-mata (Paulista). Vermelho: rebaixamento. No Capivariano, que já é vermelho, a faixa de cima é da cor do texto.
