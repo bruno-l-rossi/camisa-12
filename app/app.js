@@ -74,15 +74,17 @@ function topoJogo(j) {
   return `<div class="topo baixo barra">${cantos()}<h1 class="sr">${h(j.h.n)} x ${h(j.a.n)}</h1><a class="cap" href="#/jogo/${j.id}"><p>${!m && j.s === 'in' ? `<span class="vivo">${h(min(j.r, j.st))}</span>` : `${pre(j) ? 'Próximo' : 'Último'}: ${quando(j.d).toLowerCase()}, ${m ? 'silenciado' : pre(j) && !j.tv ? 'horário a definir' : onde}`}</p>
 <div class="duelo">${lado(j.h)}<b class="${hr ? 'h' : ''}">${hr ? (j.tv ? hora(j.d) : 'x') : `${j.gh}-${j.ga}`}</b>${lado(j.a)}</div>${j.pen && !hr ? `<p class="pn">Pênaltis: ${h(j.pen)}</p>` : ''}</a>${sil ? `<button class="pil" data-mudo="${h(j.id)}">${I.mudo}Silenciar este jogo</button>` : ''}</div>`;
 }
-function inicio() {
+// `so`: só o miolo de uma das 2 abas, pra aparecer ao lado enquanto o dedo desliza.
+function inicio(so) {
   const v0 = D.semPista(chel).filter(j => !D.parado(j)), j = destaque(v0, D.mudo), rs = D.rodadas(), ks = Object.keys(rs).map(Number).sort((a, b) => a - b), at = D.rodadaAtual(rs);
   const vazia = !ks.length; // a tabela do ano seguinte ainda não saiu: mostra a agenda do time assim mesmo
   if (vazia && !(D.atualizado && chel.length)) return `<header class="topo curto">${cantos()}<h1>Camisa 12</h1></header><div class="folha">${falhou ? erro : busca}</div>`;
   const velho = !falhou && Date.now() - D.atualizado > 12e4; // placar guardado de jogo rolando não aparece: espera o de agora
   const vivos = velho ? 0 : (rs[at] || []).filter(x => x.s === 'in' && !D.mudo(x.id)).length, bt = (k, t) => `<button data-ini="${k}" aria-pressed="${ini === k}">${t}</button>`;
+  const miolo = k => `${k === 'time' ? inicioTime(v0) : vazia ? `<p class="vazio">A tabela de ${D.temporada(D.liga())} do campeonato ainda não saiu.</p>` : velho && rs[rod && rs[rod] ? rod : at].some(D.quente) ? busca : inicioRodada(rs, ks, at)}
+<p class="nota">Horário de Brasília. Atualizado ${!D.atualizado ? 'às --:--' : chave(D.atualizado) === chave(Date.now()) ? `às ${hora(D.atualizado)}` : `em ${dia(D.atualizado)}, ${hora(D.atualizado)}`}.</p>`; if (so) return miolo(so);
   return `${j ? topoJogo(j) : `<header class="topo curto">${cantos()}<h1>Camisa 12</h1></header>`}
-<div class="folha"><div class="abas cheia" role="group">${bt('time', h(D.time.n))}${bt('rodada', `${vazia ? 'Rodada' : D.nomeRodada(at)}${vivos ? `<em>${vivos}<span> ao vivo</span></em>` : ''}`)}</div>${ini === 'time' ? inicioTime(v0) : vazia ? `<p class="vazio">A tabela de ${D.temporada(D.liga())} do campeonato ainda não saiu.</p>` : velho && rs[rod && rs[rod] ? rod : at].some(D.quente) ? busca : inicioRodada(rs, ks, at)}
-<p class="nota">Horário de Brasília. Atualizado ${!D.atualizado ? 'às --:--' : chave(D.atualizado) === chave(Date.now()) ? `às ${hora(D.atualizado)}` : `em ${dia(D.atualizado)}, ${hora(D.atualizado)}`}.</p></div>`;
+<div class="folha"><div class="abas cheia" role="group">${bt('time', h(D.time.n))}${bt('rodada', `${vazia ? 'Rodada' : D.nomeRodada(at)}${vivos ? `<em>${vivos}<span> ao vivo</span></em>` : ''}`)}</div><div class="palco"><div class="sub">${miolo(ini)}</div></div></div>`;
 }
 // Os próximos incluem o jogo do topo, e os resultados também.
 function inicioTime(v) {
@@ -446,23 +448,38 @@ async function numerosDe(l) {
 }
 
 /* ---------- navegação e atualização ---------- */
-let caiu = false, falhou = false, vivoJogo = false, ultimo = '', vez = 0, fundo = false;
+let vai0 = null, caiu = false, falhou = false, vivoJogo = false, ultimo = '', vez = 0, fundo = false;
 const telas = () => [['inicio', 'Início'], ['jogo', D.time.n], ['tabela', 'Tabela'], ['numeros', 'Estatísticas']];
 const rota = () => { const [, a = 'inicio', b, c] = location.hash.split('/'); return { a: telas().some(t => t[0] === a) ? a : 'inicio', b: b ? decodeURIComponent(b) : null, c: c || null }; };
+// O menu de baixo só é refeito se o time mudar. Trocar de tela muda a marca, sem piscar.
+function marcaNav(a, b) {
+  const v = $('#nav'), nv = telas().map(([k, t]) => `<a href="#/${k}">${I[k]}${h(t)}</a>`).join(''); if (marcaNav.v !== nv) v.innerHTML = marcaNav.v = nv;
+  telas().forEach(([k], i) => k === a && !(k === 'jogo' && b) ? v.children[i].setAttribute('aria-current', 'page') : v.children[i].removeAttribute('aria-current'));
+}
+// Troca só os pedaços que mudaram: o que é igual fica parado, e escudo não pisca.
+function poeTudo(el, html) {
+  const m = document.createElement('template'); m.innerHTML = html;
+  const junta = (el, novo) => { const a = [...el.children], b = [...novo.children]; if (a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName || x.className !== b[i].className)) return el.replaceChildren(...novo.childNodes); a.forEach((x, i) => { if (x.outerHTML !== b[i].outerHTML) x.matches('.folha') ? junta(x, b[i]) : x.replaceWith(b[i]); }); };
+  junta(el, m.content);
+}
+const esqueleto = (a, b) => topo({ jogo: 'Jogo', tabela: 'Classificação', numeros: 'Estatísticas', inicio: 'Camisa 12' }[a], '', !!b) + `<div class="folha">${busca}</div>`;
+// Filtro marcado à vista, nas faixas que rolam pro lado.
+const centra = el => { for (const q of ['.camps', '.abas:not(.cheia)']) for (const cx of el.querySelectorAll(q)) { const cp = cx.querySelector('[aria-pressed=true]'); if (cp && (cp.offsetLeft < cx.scrollLeft || cp.offsetLeft + cp.offsetWidth > cx.scrollLeft + cx.clientWidth)) cx.scrollLeft = cp.offsetLeft - 20; } };
 async function desenha(novo = false) {
+  if (vai0) return; // a troca de tela está a caminho, e o endereço ainda é o de antes
   const n = ++vez, { a, b } = rota(); vivoJogo = false; cores();
   if (perguntando()) { const x = P.pergunta(agoraE(), util()); if (x !== ultimo) tela.innerHTML = ultimo = x; agenda(); return; }
-  const nv = telas().map(([k, t]) => `<a href="#/${k}" ${k === a && !(k === 'jogo' && b) ? 'aria-current="page"' : ''}>${I[k]}${h(t)}</a>`).join(''); if ($('#nav').innerHTML !== nv) $('#nav').innerHTML = nv;
-  const espera = setTimeout(() => { if (n === vez && novo) { tela.innerHTML = topo({ jogo: 'Jogo', tabela: 'Classificação', numeros: 'Estatísticas', inicio: 'Camisa 12' }[a], '', !!b) + `<div class="folha">${busca}</div>`; ultimo = ''; } }, 150);
+  marcaNav(a, b);
+  const espera = setTimeout(() => { if (n === vez && novo) { tela.innerHTML = esqueleto(a, b); ultimo = ''; } }, 150);
   let x; try { x = await ({ inicio: async () => inicio(), jogo: () => jogo(b || jogoTab(), !!b), tabela, numeros }[a])(); }
   catch (e) { console.warn(e); x = null; }
   clearTimeout(espera); if (n !== vez) return;
+  if (!novo && $('.viz')) return void setTimeout(() => { if (n === vez) desenha(); }, 300); // o dedo está levando a tela: espera ele soltar
   caiu = falhou || x === null; agenda(); if (!caiu) aviso('');
   if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = (a === 'tabela' ? topoQ(qualQ()) : a === 'numeros' ? topoQ(qualE(), 'Estatísticas') : topo('Camisa 12', '', !!b)) + `<div class="folha">${erro}</div>`; } // a troca de campeonato continua à mão
   if (x === ultimo) return guia();
   const ro = ['.rola', '.abas:not(.cheia)', '.camps'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
-  tela.innerHTML = ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; });
-  for (const q of ['.camps', '.abas:not(.cheia)']) for (const cx of document.querySelectorAll(q)) { const cp = cx.querySelector('[aria-pressed=true]'); if (cp && (cp.offsetLeft < cx.scrollLeft || cp.offsetLeft + cp.offsetWidth > cx.scrollLeft + cx.clientWidth)) cx.scrollLeft = cp.offsetLeft - 20; }
+  if (novo) tela.innerHTML = x; else poeTudo(tela, x); ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; }); centra(tela);
   guia();
 }
 // Aba do time: o jogo ao vivo, ou o último. Resultado com mais de 7 dias dá lugar ao próximo, como no topo.
@@ -478,11 +495,11 @@ async function busco(tudo) {
 }
 const salvos = {}; let antes = location.hash;
 async function mudou() {
-  if (location.hash === antes) return; salvos[antes] = scrollY; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; abertos.clear(); spoiler = false;
-  await desenha(true); scrollTo(0, vim ? salvos[antes] || 0 : 0); chegou?.(); chegou = null;
+  if (location.hash === antes) return; salvos[antes] = rolou ?? scrollY; rolou = null; const vim = indo; indo = false; antes = location.hash; aba = rota().c; chT = chSel = gSel = null; abertos.clear(); spoiler = false;
+  const p = posta; posta = false; await desenha(!p); scrollTo(0, vim ? salvos[antes] || 0 : 0); chegou?.(); chegou = null;
 }
 // Cada tela guarda no histórico a posição dela: 0 é a 1ª desde que o app abriu. As abas ocupam só a 1, então o Voltar do celular leva ao Início, e dali sai do app.
-const calma = matchMedia('(prefers-reduced-motion:reduce)'), raiz = () => /^(#\/?)?(inicio)?$/.test(location.hash); let indo = false, chegou = null, vai0 = null, pos = history.state?.n ?? 0;
+const calma = matchMedia('(prefers-reduced-motion:reduce)'), raiz = () => /^(#\/?)?(inicio)?$/.test(location.hash); let indo = false, chegou = null, rolou = null, posta = false, pos = history.state?.n ?? 0;
 const poeTela = k => { history.replaceState({ n: pos }, '', '#/' + k); return mudou(); };
 history.replaceState({ n: pos }, '');
 addEventListener('popstate', () => {
@@ -498,10 +515,29 @@ function irAba(k) {
   if (pos === p) return poeTela(k);
   if (!raiz()) history.replaceState({ n: 0 }, '', '#/inicio'); pos = 1; history.pushState({ n: 1 }, '', '#/' + k); return mudou(); // aberto por um aviso: o Início entra embaixo
 }
-// Tela vizinha: as abas de baixo ou, num jogo aberto pela lista, as abas dele.
+// Tela vizinha, na ordem: time e rodada no Início, depois as abas de baixo. Num jogo aberto pela lista, as abas dele.
+// A vizinha é desenhada ao lado enquanto o dedo anda, e vira a tela de verdade no fim, sem redesenhar.
 function vizinha(l) {
-  const r = rota(); if (r.b) { const bs = [...tela.querySelectorAll('[data-aba]')], b = bs[bs.findIndex(x => x.ariaPressed === 'true') + l]; return b ? () => { aba = b.dataset.aba; return desenha(); } : null; }
-  const ks = telas().map(t => t[0]), k = ks[ks.indexOf(r.a) + l]; return k ? () => new Promise(f => { chegou = f; irAba(k); }) : null;
+  const r = rota(), sub = r.a === 'inicio' && $('.sub'), par = sub && { time: { 1: 'rodada' }, rodada: { '-1': 'time' } }[ini][l];
+  if (par) {
+    const palco = sub.parentElement; let ate = Math.min(scrollY, $('.folha .abas').getBoundingClientRect().top + scrollY - 8); // rolado lá embaixo, a vizinha começa pelo topo dela
+    return { alvo: sub, poe(cx) { cx.innerHTML = inicio(par); palco.append(cx); ate = Math.max(0, Math.min(ate, palco.getBoundingClientRect().top + scrollY + cx.offsetHeight + parseFloat(getComputedStyle(palco.parentElement).paddingBottom) - innerHeight)); cx.style.cssText = `top:${scrollY - ate}px;left:${l * 100}%`; return cx; } /* vizinha curta não rola tanto: sem isso, ela pularia no fim */,
+      larga() { tela.querySelectorAll('[data-ini]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ini === par)); },
+      vai(cx) { ini = par; if (cx) { sub.replaceChildren(...cx.childNodes); cx.remove(); sub.removeAttribute('style'); scrollTo(0, ate); } return desenha(); } };
+  }
+  const ks = telas().map(t => t[0]), bs = r.b ? [...tela.querySelectorAll('[data-aba]')] : [], ab = bs[bs.findIndex(x => x.ariaPressed === 'true') + l]?.dataset.aba, k = r.b ? ab : ks[ks.indexOf(r.a) + l]; if (!k) return null;
+  // As telas guardam a escolha em variáveis: a prévia troca, desenha e devolve.
+  const previa = async () => { const g = [ini, aba, vivoJogo]; try { if (r.b) aba = ab; else if (k === 'inicio') ini = 'rodada'; return await (r.b ? jogo(r.b, true) : { inicio: () => inicio(), jogo: () => jogo(jogoTab(), false), tabela, numeros }[k]()); } finally { [ini, aba, vivoJogo] = g; } };
+  let html = '';
+  return { alvo: tela, poe(cx) {
+    const q = tela.getBoundingClientRect(), fora = document.createElement('div'); fora.className = 'janelinha'; fora.style.cssText = `left:${q.left}px;width:${q.width}px`; cx.style.left = l * 100 + '%'; fora.append(cx); document.body.append(fora);
+    const espera = setTimeout(() => { cx.innerHTML = esqueleto(r.b ? 'jogo' : k, r.b); }, 60); previa().then(x => { if (!cx.isConnected) return; cx.innerHTML = html = x; centra(cx); }, () => {}).finally(() => clearTimeout(espera)); return fora;
+  }, larga() { if (!r.b) marcaNav(k); },
+  vai(cx) {
+    if (r.b) aba = ab; else if (k === 'inicio') ini = 'rodada';
+    if (cx) { rolou = r.b ? null : scrollY; const pronta = !!html; tela.replaceChildren(...cx.childNodes); cx.parentElement?.remove(); ultimo = pronta ? html : ''; posta = pronta && !r.b; centra(tela); scrollTo(0, 0); }
+    return r.b ? desenha() : new Promise(f => { chegou = f; irAba(k); });
+  } };
 }
 deslize(tela, { pode: x => !perguntando() && !document.querySelector('dialog[open]') && !x.closest('.graf,.mapa'), destino: vizinha, calma: () => calma.matches });
 document.addEventListener('click', e => {
