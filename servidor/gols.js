@@ -56,14 +56,16 @@ const quem = g => g?.n ? `${g.n} ${g.m}${g.x ? ` (${g.x})` : ''}` : '';
 
 // 1 aviso por jogo com novidade: placar no título, com colchete em quem marcou, e só o último lance no texto. O resto fica na página do jogo.
 // A `tag` do jogo faz o celular trocar a notificação dele e deixar as dos outros quietas.
+// `esc`: time do último gol, pro escudo dele ir na notificação. Sem gol novo, ou sem saber qual saiu por último, vai o logo do app.
 // Gol anulado vai com `mudo`: o sw.js só corrige, sem som, a notificação que ainda está na tela.
 export function monta(novos, jogos, mudos = []) {
   const m = new Set(mudos.map(String));
   return [...new Set(novos.map(x => x.id))].filter(id => !m.has(id)).map(id => {
     const j = jogos.find(x => x.id === id), meus = novos.filter(x => x.id === id), gols = meus.filter(x => x.tipo === 'gol'), mudo = meus.every(x => x.tipo === 'anulado');
-    const n = (t, g) => gols.some(x => x.time === t.n) ? `[${g}]` : g, ordem = x => j.gols.indexOf(x.autor);
-    const fim = meus.some(x => x.tipo === 'fim') && `Fim de jogo${j.pen ? ` (pênaltis ${j.pen})` : ''}`, lances = [...gols].sort((a, b) => ordem(b) - ordem(a)).map(x => quem(x.autor) || `Gol: ${x.time}`);
-    return { titulo: `${j.h.n} ${n(j.h, j.gh)} - ${n(j.a, j.ga)} ${j.a.n}`, texto: [mudo && `Gol anulado: ${meus[0].time}`, fim, ...lances].filter(Boolean).join('\n'), tag: 'jogo-' + id, ids: [id], url: `/#/jogo/${id}`, ...(mudo && { mudo }) };
+    const n = (t, g) => gols.some(x => x.time === t.n) ? `[${g}]` : g, ordem = x => j.gols.indexOf(x.autor), fila = [...gols].sort((a, b) => ordem(b) - ordem(a));
+    const marcou = fila[0] && (fila[0].autor || fila.every(x => x.time === fila[0].time)) && [j.h, j.a].find(t => t.n === fila[0].time)?.id;
+    const fim = meus.some(x => x.tipo === 'fim') && `Fim de jogo${j.pen ? ` (pênaltis ${j.pen})` : ''}`, lances = fila.map(x => quem(x.autor) || `Gol: ${x.time}`);
+    return { titulo: `${j.h.n} ${n(j.h, j.gh)} - ${n(j.a, j.ga)} ${j.a.n}`, texto: [mudo && `Gol anulado: ${meus[0].time}`, fim, ...lances].filter(Boolean).join('\n'), tag: 'jogo-' + id, ids: [id], url: `/#/jogo/${id}`, ...(marcou && { esc: marcou }), ...(mudo && { mudo }) };
   });
 }
 

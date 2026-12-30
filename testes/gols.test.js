@@ -8,7 +8,12 @@ const cov = (gh, ga, g) => J('1', 'Coventry', 'Chelsea', gh, ga, g), man = J('2'
 
 test('1 gol: placar no título, autor e minuto no texto, sem os outros jogos', () => {
   const js = [cov(0, 1, [G('a1', 'J. Pedro', "23'")]), man], ms = monta(compara(E0, js).novos, js);
-  assert.deepEqual(ms, [{ titulo: 'Coventry 0 - [1] Chelsea', texto: "J. Pedro 23'", tag: 'jogo-1', ids: ['1'], url: '/#/jogo/1' }]);
+  assert.deepEqual(ms, [{ titulo: 'Coventry 0 - [1] Chelsea', texto: "J. Pedro 23'", tag: 'jogo-1', ids: ['1'], url: '/#/jogo/1', esc: 'a1' }]);
+});
+test('escudo do aviso: quem marcou por último; gol contra, quem ganhou o gol; sem gol novo ou na dúvida, nenhum', () => {
+  const um = (antes, j) => { const js = [j], e = compara({ 1: antes }, js); return monta((e.novos.length ? e : compara(e.estado, js)).novos, js)[0].esc; }, z = { gh: 0, ga: 0, s: 'in' }, w = G('h1', 'Wright', "20'"), p = G('a1', 'Palmer', "23'");
+  assert.equal(um({ ...z, gh: 1 }, cov(1, 1, [w, p])), 'a1'); assert.equal(um(z, cov(1, 1, [w, p])), 'a1'); assert.equal(um(z, cov(1, 1, [p, w])), 'h1'); assert.equal(um(z, cov(1, 0, [G('h1', 'James', "9'", 'contra')])), 'h1'); assert.equal(um(z, cov(0, 1)), 'a1');
+  assert.equal(um(z, cov(1, 1)), undefined); assert.equal(um({ ...z, ga: 1 }, cov(0, 0)), undefined); assert.equal(um({ gh: 0, ga: 1, s: 'in' }, { ...cov(0, 1, [p]), s: 'post', ok: true }), undefined);
 });
 test('nada mudou ou 1ª leitura: sem aviso', () => { const js = [cov(0, 0), man]; assert.equal(compara(E0, js).novos.length, 0); assert.equal(compara({}, [cov(2, 1)]).novos.length, 0); });
 const dois = () => [cov(0, 1, [G('a1', 'J. Pedro', "23'")]), J('2', 'Man United', 'Nottingham', 2, 0, [G('h2', 'Bruno', "12'"), G('h2', 'Cunha', "30'")])];

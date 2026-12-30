@@ -38,17 +38,29 @@ async function silencia(ids) {
   // Sem time nem campeonato, o servidor troca só a lista de silenciados. Sem sinal, o app avisa quando abrir; até lá, o aviso chega sem placar.
   try { const s = await self.registration.pushManager.getSubscription(); if (s) await fetch('/api/inscrever', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: s.toJSON(), mudos }) }); } catch { /* o app tenta de novo */ }
 }
+// Escudo de quem marcou, num círculo branco pra não sumir em fundo escuro. Se não vier a tempo, fica o logo do app. O do Capivariano não existe na ESPN.
+const LOGO = '/icone-2-192.png';
+async function escudo(id) {
+  try {
+    const r = await fetch(id === '17635' ? '/logos/17635.png' : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&h=192&w=192`, { signal: AbortSignal.timeout(2500) }); if (!r.ok) return LOGO;
+    const im = await createImageBitmap(await r.blob()), c = new OffscreenCanvas(192, 192), x = c.getContext('2d'), k = 128 / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(96, 96, 96, 0, 7); x.fill(); x.drawImage(im, 96 - w / 2, 96 - h / 2, w, h);
+    return 'data:image/png;base64,' + btoa(Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()), b => String.fromCharCode(b)).join(''));
+  } catch { return LOGO; }
+}
+let vez = Promise.resolve(); // 1 aviso por vez, na ordem de chegada: o escudo que demora não pode pôr o placar velho por cima do novo
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { /* aviso sem texto */ }
-  e.waitUntil((async () => {
+  const img = /^\d+$/.test(d.esc) ? escudo(String(d.esc)) : LOGO;
+  e.waitUntil(vez = vez.catch(() => {}).then(async () => {
     const m = await silenciados();
     // O celular exige mostrar algo a cada aviso recebido, então o texto sai neutro.
-    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, mudo: d.mudo, url: '/#/inicio' }; // sem `ids`: fica sem o botão
+    if ((d.ids || []).some(i => m.includes(String(i)))) d = { titulo: 'Atualização da rodada', texto: 'Placar escondido por causa de um jogo silenciado.', tag: d.tag, mudo: d.mudo, url: '/#/inicio' }; // sem `ids`: fica sem o botão. Sem `esc`: o escudo diria quem marcou
     // Gol anulado só corrige o placar de quem ainda está na tela, sem som. Se a notificação já foi limpa, não aparece nada.
     if (d.mudo && !(await self.registration.getNotifications({ tag: d.tag })).length) return;
     const ids = (d.ids || []).map(String), botao = ids.length && !/^Fim de jogo/m.test(d.texto || ''); // jogo que acabou não tem mais o que esconder. No iPhone o botão não aparece
-    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag && !d.mudo, silent: !!d.mudo, icon: '/icone-2-192.png', badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/', ids }, ...(botao && { actions: [{ action: 'silenciar', title: 'Silenciar jogo' }] }) });
-  })());
+    await self.registration.showNotification(d.titulo || 'Gol', { body: d.texto || '', tag: d.tag, renotify: !!d.tag && !d.mudo, silent: !!d.mudo, icon: d.esc ? await img : LOGO, badge: '/emblema.png', lang: 'pt-BR', data: { url: d.url || '/', ids }, ...(botao && { actions: [{ action: 'silenciar', title: 'Silenciar jogo' }] }) });
+  }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); if (e.action === 'silenciar') return e.waitUntil(silencia(e.notification.data?.ids || []));
