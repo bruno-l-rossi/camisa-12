@@ -30,12 +30,12 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Topo: a linha do jogo à esquerda, sino e engrenagem à direita, na mesma altura e no tom do texto, com uma linha fina embaixo. Os 2 ficam longe do escudo e alinhados com a margem dos cartões.
 - 1ª abertura: 3 perguntas, 1 por tela: time, avisos e tema. No time o toque já avança. Nos avisos e no tema o toque só marca, e o botão no pé da tela segue. A seta volta com a resposta marcada. Quem já usava o app não vê as perguntas.
 - Pergunta dos avisos: a mesma lista do sino, com o time escolhido em primeiro e nada ligado. O botão do pé é Seguir sem avisos e vira Confirmar quando algum time liga. No iPhone, fora da Tela de Início, a tela mostra os 3 passos pra instalar.
-- Convite pra instalar: cartão no Início com o botão Instalar (Android) ou o passo a passo (iPhone). Some pra quem já instalou e não volta pra quem fechou no X.
+- Convite pra instalar: painel que sobe do pé da tela, 1 vez, na 2ª visita (30 min ou mais depois da 1ª), com as costas da camisa na cor do time aberto (`--azul` e `--gola`), título, 1 frase e o botão (Android) ou o passo a passo (iPhone). Fechou de qualquer jeito, não volta. Quem já instalou não vê.
 - Notificação de gol traz o escudo de quem marcou, sem fundo e ocupando a imagem toda; escudo de borda escura ganha um contorno branco fino (Android; no iPhone é sempre o ícone do app). Fim de jogo, gol anulado, escalação e jogo silenciado ficam com o logo do app.
 - Notificação de gol e de escalação tem o botão Silenciar jogo no Android. A de fim de jogo não tem.
 - Lista de avisos (no sino e na 1ª abertura): 1 linha por time, o do app em primeiro, com escudo, resumo em 1 frase e botão de ligar. O toque no nome abre a janela do time, e ligar um time sem escolha também. A janela tem 2 níveis, com a mesma escolha (Nada, Só o time e Todos). Em cima, o bloco Todos os campeonatos, com fundo e a cor cheia do time. Embaixo, 1 faixa menor pra cada campeonato, só com contorno e marca clara. Se eles divergem, o bloco de cima fica sem marca e diz isso. Nada marcado nunca usa a cor do time. No sino a troca vale na hora; na 1ª abertura, só no Confirmar.
 - Destaque da 1ª vez: no 1º Início depois das perguntas, a tela escurece, o sino e a engrenagem ficam acesos e 1 cartão diz pra que servem. Aparece 1 vez.
-- Deslizar pro lado troca de tela, e a vizinha entra colada na atual, sem vão. No Início e no Jogo, primeiro troca as sub abas (time e rodada, resumo e escalação), com o topo parado. O menu de baixo fica parado e só muda a marca. Tabela larga e filtros rolam primeiro. A borda do celular e os gráficos ficam de fora. Com menos movimento pedido no celular, troca sem animação.
+- Deslizar pro lado troca de tela, e a vizinha entra colada na atual, sem vão. No Início e no Jogo, primeiro troca as sub abas (time e rodada, resumo, números e escalação), com o topo parado. O menu de baixo fica parado e só muda a marca. Tabela larga e filtros rolam primeiro. A borda do celular e os gráficos ficam de fora. Com menos movimento pedido no celular, troca sem animação.
 - Jogo de hoje: contorno "Hoje" no topo e fundo claro na lista de próximos. Ao vivo segue com o selo cheio.
 - Voltar do celular leva ao Início, e dali sai do app. Tocar na aba aberta sobe a tela.
 - Engrenagem: time, tema e, por último, "Lembrar minha escolha". Com ele desligado, o app pergunta só o time a cada abertura.
@@ -52,12 +52,12 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Ícone: as costas da camisa, gola em cima e o 12 grande em branco.
 - Rankings: os 3 primeiros em destaque, com escudo, nome e número maiores. O 1º é o maior.
 - Raio-x: barra cheia é o 1º lugar, em 1 cor só. Posição sempre escrita ao lado.
-- Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões sempre à vista, do mais recente pro mais antigo. Gol em cartão com foto, gol anulado e pênalti perdido só com contorno vermelho. Trocas, amarelos, números secundários e mapa de chutes abrem no toque e ficam como a pessoa deixou.
+- Tela do jogo, Resumo: 1 linha só, do lance mais recente pro mais antigo, com Intervalo e Fim de jogo como divisórias. Gol em cartão com foto, placar e frase; expulsão e gol anulado em vermelho; cartão e troca em linha fina cinza, com as trocas do mesmo minuto juntas. Quase gol só entra se bateu na trave ou ganhou clipe. A frase do gol é o título do clipe da ESPN Brasil; sem clipe, sai por regra (`app/narra.js`) e é trocada quando o clipe chega. Ver o gol abre o player da ESPN numa janela, sem sair do app. A lista é montada em `app/linha.js`. Números ficam só na sub aba Números. Autor que quebraria a linha do placar é abreviado (D. Calvert-Lewin).
+- Placar no topo: autor de gol que não cabe em 1 linha perde o 1º nome (D. Calvert-Lewin). Quem cabe fica inteiro.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.
 - Gráfico de posição: Chelsea em azul e linha grossa, até 5 outros times nas cores #FC6B33, #3BB5A1, #1B6A00, #8B2D72 e #DA62F5. No escuro, Chelsea em #C3CCFF e os outros em #EE6416, #10BBA4, #B1DD74, #CD2E64 e #8555D6. As 2 paletas foram testadas pra daltonismo. No claro, a linha do Palmeiras é #006437 e a do Capivariano #C4161C, e o verde #1B6A00 vira #1230F5 pra não confundir (no Capivariano, #8B2D72 também vira #7A2A9A). No escuro, a linha do time é #DDF3E6 (Palmeiras) ou #FFD9D6 (Capivariano). A cor é da vaga: tirar um time não muda os outros. O eixo vai da melhor à pior posição dos times na tela.
-- Mapa de chutes: forma diz o resultado (círculo cheio, vazado, com cruz, quadrado), nunca só a cor. Todo gráfico tem versão em lista.
-- Vermelho no mapa marca só o chute selecionado.
+- Todo gráfico tem versão em lista.
 - Números vêm antes dos visuais.
 - Todo botão reage ao toque. Carregando mostra linhas cinza do tamanho real, pra tela não pular.
 - Silenciar tem Desfazer. Erro de rede tem Tentar agora.

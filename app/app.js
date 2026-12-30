@@ -3,6 +3,8 @@ import * as A from './avisos.js';
 import { FOTOS } from './fotos.js';
 import { linhas, oficiais, curto, entrou } from './campo.js';
 import { comAnulados } from './lances.js';
+import * as N from './narra.js';
+import { eventos, lista } from './linha.js';
 import { destaque } from './destaque.js';
 import { TIMES, LIGAS } from './times.js';
 import * as E from './escolhas.js';
@@ -28,9 +30,9 @@ const I = {
   passe: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" style="stroke:var(--link)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M3 19c3-9 9-12 17-12M14 2.500L20.500 7 15 12.500"/></svg>',
   sai: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#C42B2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 4v16M5 13l7 7 7-7"/></svg>',
   entra: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#16803C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 20V4M5 11l7-7 7 7"/></svg>',
-  troca: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#16803C" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M8 20V5M3.500 9.500L8 5l4.500 4.500"/><path fill="none" stroke="#C42B2B" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M17 4v15M12.500 14.500L17 19l4.500-4.500"/></svg>',
   sino: S('<path d="M6 15v-5a6 6 0 0 1 12 0v5l1.8 2.3H4.2zM10 20.3h4"/>'), mudo: S('<path d="M6 15v-5a6 6 0 0 1 9-5.2M18 10v5l1.8 2.3H8M10 20.3h4M4.500 4.500l15 15"/>'),
   conf: S('<path d="M10.6 5.9L10.7 3.8L13.3 3.8L13.4 5.9L15.3 6.7L16.9 5.3L18.7 7.1L17.3 8.7L18.1 10.6L20.2 10.7L20.2 13.3L18.1 13.4L17.3 15.3L18.7 16.9L16.9 18.7L15.3 17.3L13.4 18.1L13.3 20.2L10.7 20.2L10.6 18.1L8.7 17.3L7.1 18.7L5.3 16.9L6.7 15.3L5.9 13.4L3.8 13.3L3.8 10.7L5.9 10.6L6.7 8.7L5.3 7.1L7.1 5.3L8.7 6.7z"/><circle cx="12" cy="12" r="2.6"/>'),
+  chute: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" style="stroke:var(--apoio)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M3 19V5h18v14"/><circle cx="12" cy="14.500" r="3.500" style="fill:var(--apoio)"/></svg>',
   x: S('<path d="M6 6l12 12M18 6L6 18"/>'), am: '<i class="am"></i>', vm: '<i class="vm"></i>' };
 const COMP = { 'English Premier League':'Premier League','English FA Cup':'FA Cup','English Carabao Cup':'Copa da Liga','UEFA Champions League':'Champions League','UEFA Europa League':'Europa League','UEFA Conference League':'Conference League', 'Brazilian Campeonato Paulista':'Paulista', 'Brazilian Serie A':'Brasileirão', 'CONMEBOL Libertadores':'Libertadores', 'CONMEBOL Sudamericana':'Sul-Americana', 'CONMEBOL Recopa':'Recopa', 'Brazilian Supercopa Rei':'Supercopa', 'FIFA Intercontinental Cup':'Intercontinental' };
 const comp = n => COMP[n] || n;
@@ -91,7 +93,7 @@ function inicio(so) {
 function inicioTime(v) {
   if (!chel.length) return falhou ? erro : busca; // a agenda chega depois da rodada
   const prox = v.filter(x => pre(x) && Date.parse(x.d) > Date.now() - 36e5).slice(0, 6), res = v.filter(x => x.ok && !D.mudo(x.id)).reverse().slice(0, D.time.completo ? 99 : 20);
-  return `${posicao()}${convite()}${A.estado === 'ligado' || A.recusou() ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
+  return `${posicao()}${A.estado === 'ligado' || A.recusou() ? '' : avisos()}${blocoTime('Próximos', 'p', prox)}${prox.length && res.length ? '<div class="vao"></div>' : ''}${blocoTime('Resultados', 'r', res, `<p class="dica">Gols do ${h(D.time.n)} primeiro</p>`)}`;
 }
 function inicioRodada(rs, ks, at) {
   const r = rod && rs[rod] ? rod : at, v = rs[r], i = ks.indexOf(r);
@@ -100,17 +102,21 @@ function inicioRodada(rs, ks, at) {
 ${r !== at ? `<button class="atual" data-rod="${at}">Voltar à rodada atual</button>` : ''}${v.map(linha).join('')}`;
 }
 
-// Convite pra pôr o app na tela inicial, pra quem abriu pelo navegador. No Android, o Chrome avisa que dá pra instalar (index.html guarda o pedido dele).
-function convite() {
-  const ios = A.falta(); if (E.dispensou || A.instalado() || !(ios || window.instala)) return '';
-  return `<div class="cx conv"><span><b>Coloque o Camisa 12 na tela inicial</b><small>${ios ? 'Toque em Compartilhar e em Adicionar à Tela de Início. No iPhone, os avisos só chegam por lá.' : 'Abre pelo ícone e em tela cheia.'}</small></span><button class="xis" data-dispensa aria-label="Dispensar o convite">${I.x}</button>${ios ? '' : '<button data-instala>Instalar</button>'}</div>`;
+// Painel que sobe 1 vez, na 2ª visita, pra quem ainda abre pelo navegador. No Android, o Chrome avisa que dá pra instalar (index.html guarda o pedido dele).
+const COMO = '<ol class="pp"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg><span>Toque em <b>Compartilhar</b></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Escolha <b>Adicionar à Tela de Início</b></span></li></ol>';
+// As costas da camisa do ícone, na cor do time aberto.
+const COSTAS = '<svg class="costas" viewBox="0 0 512 512" aria-hidden="true"><path fill="var(--azul)" d="M0 0h512v512H0z"/><path fill="var(--gola)" stroke="#fff" stroke-width="26" d="M136-10Q256 128 376-10"/><path fill="#fff" d="M106 179L163 149H210V424H146V219L106 235ZM246 153Q285 146 320 146C375 146 398 172 398 224C398 268 392 286 368 299L315 326Q305 331 305 345V369H398V424H242V370C242 305 252 292 272 282L322 256Q333 250 333 232C333 204 330 200 318 200Q285 199 246 203Z"/></svg>';
+function convida() {
+  const ios = A.falta(), j = $('#instalar'); if (E.dispensou || !E.voltou || A.instalado() || !(ios || window.instala) || perguntando() || E.guia || rota().a !== 'inicio' || document.querySelector('dialog[open]')) return;
+  j.innerHTML = `${COSTAS}<h2 id="it">Escale o Camisa&nbsp;12 na ${ios ? 'Tela de Início' : 'tela inicial'}</h2><p>${ios ? 'Hoje ele fica numa aba do navegador. No iPhone, o aviso de gol só chega pela Tela de Início.' : `Hoje ele fica numa aba do navegador. Na tela inicial, abre direto no ${h(D.time.n)}.`}</p>${ios ? COMO : '<button data-instala>Instalar</button>'}<button class="ag" data-fecha>Agora não</button>`; j.showModal();
 }
-addEventListener('instala', () => { ultimo = ''; desenha(); });
+$('#instalar').addEventListener('close', E.dispensa);
+addEventListener('instala', () => convida());
 addEventListener('appinstalled', () => { window.instala = null; ultimo = ''; desenha(); recado('Instalado. Abra pelo ícone na tela inicial.'); });
 // Cartão de avisos, só pra quem ainda não ligou nem disse que não quer. Some quando o endereço não tem o serviço.
 const IMPEDE = { instalar: ['Avisos', 'No iPhone, primeiro coloque o app na Tela de Início: Compartilhar, Adicionar à Tela de Início. Depois abra por lá.'], bloqueado: ['Avisos bloqueados', 'Libere as notificações deste app nos ajustes do celular.'] };
 function avisos() {
-  if (A.estado === 'instalar') return ''; // o convite já explica
+  if (A.estado === 'instalar') return ''; // o painel de instalar e o sino já explicam
   const t = IMPEDE[A.estado] || (A.estado && ['Avisos', `Escalação, gols e fim de jogo do ${D.time.n}, ou o campeonato inteiro.`]);
   return t ? `<div class="cx">${I.mudo}<span><b>${t[0]}</b><small>${t[1]}</small></span>${IMPEDE[A.estado] ? '' : '<button data-janela="avisos">Escolher</button>'}</div>` : '';
 }
@@ -183,33 +189,33 @@ function lances(d, linha) {
     const t = TIPO(k); if (!t) return null;
     const i = c[0].id === k.team?.id ? 0 : 1; if (k.scoringPlay) p[i]++;
     const a = (k.participants || []).map(x => ({ id: x.athlete.id, n: x.athlete.displayName }));
-    return { t, m: k.clock?.displayValue || '', i, a, pl: p.join('-'), sub: k.anulado || k.type.type, imp: k.impedido, seg: /second yellow/i.test(k.text || '') };
+    return { t, m: k.clock?.displayValue || '', w: Date.parse(k.wallclock) || 0, i, a, pl: p.join('-'), sub: k.anulado || k.type.type, imp: k.impedido, seg: /second yellow/i.test(k.text || ''), tx: (d.commentary || []).find(q => q.play?.id === k.id)?.text || k.text || '' };
   }).filter(Boolean);
 }
 const lados = d => ['home', 'away'].map(l => { const c = d.header.competitions[0].competitors.find(x => x.homeAway === l); return { id: c.team.id, n: D.nome(c.team), g: c.score ?? '' }; });
-// Tela do jogo: gols, gols anulados, pênaltis perdidos e expulsões à vista, do mais recente pro mais antigo. O resto abre no toque.
-const GR = ['gol', 'contra', 'perdido', 'anulado'], sobre = n => (n || '').split(' ').at(-1);
-function grande(l, c) {
-  const p = l.a[0] || {}, f = FOTOS[p.id], anul = l.t === 'anulado', perd = anul || l.t === 'perdido';
-  const sub = l.t === 'contra' ? `Gol contra, a favor do ${h(c[l.i].n)}` : anul ? (l.sub === 'var' ? 'Gol anulado pelo VAR' : l.imp ? `Gol anulado, impedimento de ${h(l.imp)}` : 'Gol anulado pelo árbitro') : perd ? 'Pênalti perdido' : l.sub.includes('penalty') ? 'Gol de pênalti' : l.a[1] ? `Gol, passe de ${h(l.a[1].n)}` : l.sub.includes('free-kick') ? 'Gol de falta' : 'Gol';
-  return `<div class="lg ${perd ? 'perd' : ''}"><span class="m">${h(l.m)}</span><span class="ft">${f && !semFoto.has(p.id) ? `<img class="gf" alt="" data-foto="${h(p.id)}" src="${FT}110x140/${f}.png">` : ''}${esc(c[l.i].id, 20)}</span><span><b>${h(p.n || c[l.i].n)}</b><small>${sub}</small><span class="sr"> (${h(c[l.i].n)})</span></span><span class="pl">${perd ? I.contra : l.pl}</span></div>`;
-}
-function miudo(l, c) {
-  const t = `<b>${h(l.a[0]?.n || c[l.i].n)}</b>` + (l.t === 'troca' ? (l.a[1] ? ` no lugar de ${h(sobre(l.a[1].n))}` : ' entrou') : l.t === 'vm' ? ` expulso${l.seg ? ', 2º amarelo' : ''}` : '<span class="sr">, amarelo</span>');
-  return `<div class="lc"><span class="m">${h(l.m)}</span>${I[l.t]}<span>${t}<span class="sr"> (${h(c[l.i].n)})</span></span>${esc(c[l.i].id, 16)}</div>`;
-}
-const qt = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : '';
-// Parte que abre no toque. Fica como a pessoa deixou quando a tela atualiza sozinha.
+// Partes que abrem no toque (mata-mata). Ficam como a pessoa deixou quando a tela atualiza sozinha.
 const abertos = new Set();
-const dobra = (k, ic, t, sub, corpo) => `<details class="dob" data-dob="${k}" ${abertos.has(k) ? 'open' : ''}><summary>${ic}<span><b>${t}</b><small>${sub}</small></span>${I.dir}</summary>${corpo}</details>`;
 document.addEventListener('toggle', e => { const k = e.target.dataset?.dob; if (k) abertos[e.target.open ? 'add' : 'delete'](k); }, true);
-async function vJogo(d, L, c) {
-  const V = [...L].reverse(), topo = V.filter(l => GR.includes(l.t) || l.t === 'vm'), resto = V.filter(l => ['troca', 'am'].includes(l.t)), n = k => resto.filter(l => l.t === k).length;
-  const st = await vNumeros(d, c), mapa = vChutes(d, c), acabou = d.header.competitions[0].status.type.state === 'post';
-  return `${topo.some(l => ['gol', 'contra'].includes(l.t)) ? '' : `<p class="vazio sg">${acabou ? 'Jogo sem gols.' : 'Sem gols até agora.'}</p>`}${topo.map(l => GR.includes(l.t) ? grande(l, c) : miudo(l, c)).join('')}
-${resto.length ? dobra('trocas', I.troca, 'Trocas e amarelos', [qt(n('troca'), 'troca', 'trocas'), qt(n('am'), 'amarelo', 'amarelos')].filter(Boolean).join(', '), resto.map(l => miudo(l, c)).join('')) : ''}
-<div class="vao"></div>${st}${mapa ? dobra('mapa', I.jogo, 'Mapa de chutes', `De onde saiu cada um dos ${chutes(d).length} chutes`, mapa) : ''}`;
+// Resumo: 1 linha só, do mais recente pro mais antigo. Gol em cartão com foto; cartão e troca em linha fina. Quem monta a lista é o linha.js.
+const ICONE = { gol: I.bola, contra: I.contra, anulado: I.contra, perdido: I.contra, vm: I.vm, am: I.am, troca: I.entra, quase: I.chute };
+const play = (e, t) => e.v ? `<button class="ver" data-clipe="${h(e.v.id)}" data-t="${h(e.tx)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg>${t}</button>` : '';
+function lance(e, c) {
+  if (e.i == null) return `<div class="meio"><span>${e.t === 'int' ? 'Intervalo' : 'Fim de jogo'}, ${h(e.pl)}</span></div>`;
+  const f = FOTOS[e.id], fr = e.tx ? `<p>${h(e.tx)}</p>` : '', n = h(e.n || c[e.i].n), gol = e.t === 'gol' || e.t === 'contra';
+  const miolo = gol ? `<div class="cg"><span class="ft">${f && !semFoto.has(e.id) ? `<img class="gf" alt="" data-foto="${h(e.id)}" src="${FT}110x140/${f}.png">` : ''}${esc(c[e.i].id, 20)}</span><b>${n}</b><span class="pl">${h(e.pl)}</span>${fr}${play(e, 'Ver o gol')}</div>`
+    : e.t === 'troca' ? `<div class="cp"><b>${h(lista(e.en))}</b> no lugar de ${h(lista(e.sa))}</div>` : e.t === 'am' ? `<div class="cp"><b>${n}</b>, amarelo</div>`
+    : `<div class="${e.t === 'quase' ? 'cq' : 'cn'}">${e.t === 'quase' ? '' : `<b>${e.t === 'vm' ? `${n} expulso` : e.t === 'perdido' ? `Pênalti perdido, ${n}` : `Gol anulado${e.n ? ', ' + n : ''}`}</b>`}${fr}${play(e, 'Ver o lance')}</div>`;
+  return `<div class="lt k-${e.t}"><span class="m">${h(e.m)}</span><span class="zno">${ICONE[e.t]}</span>${miolo}${gol ? '' : esc(c[e.i].id, 18)}<span class="sr"> (${h(c[e.i].n)})</span></div>`;
 }
+async function vJogo(d, L, c) {
+  const vivo = d.header.competitions[0].status.type.state === 'in', E = eventos(d, L, c, vivo && !/^eng\./.test(d.header.league?.slug || '') || navigator.connection?.saveData ? [] : await D.clipes(d.header.id, vivo));
+  return E.length ? `<div class="linha">${E.map(e => lance(e, c)).join('')}</div>` : `<p class="vazio">${vivo ? 'Gols, cartões e trocas aparecem aqui assim que acontecerem.' : 'A fonte não mandou os lances deste jogo.'}</p>`;
+}
+// O vídeo toca no player da ESPN, dentro do app. Fechar tira o player da página, e o som para.
+function abreClipe(id, t) {
+  $('#clipe').innerHTML = `<div class="tv"><iframe title="Vídeo do lance" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen src="https://www.espn.com.br/watch/syndicatedplayer/_/id/${encodeURIComponent(id)}"></iframe></div><p>${h(t)}</p><div class="bs"><a href="https://www.espn.com.br/video/clip/_/id/${encodeURIComponent(id)}" target="_blank" rel="noopener">Abrir na ESPN</a><button data-fecha>Fechar</button></div>`; $('#clipe').showModal();
+}
+$('#clipe').addEventListener('close', () => { $('#clipe').textContent = ''; });
 
 const claro = c => { const [r, g, b] = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150; };
 // Cor da camisa com número branco: escurece aos poucos até o contraste chegar a 4,5.
@@ -265,41 +271,14 @@ function abreFicha(i) {
   $('#ficha').innerHTML = `${cara(f.p, f.k, true)}<h2>${h(f.p.athlete.displayName)}</h2><p>${h(f.t)}, camisa ${h(f.p.jersey)}${f.x.entra ? `. Entrou aos ${h(f.x.entra)}` : ''}${f.x.sai ? `. Saiu aos ${h(f.x.sai)}` : ''}</p>${s.appearances > 0 && v.length ? v.map(([k, n]) => `<div><span>${n}</span><b>${h(s[k])}</b></div>`).join('') : '<p>Ainda sem números neste jogo.</p>'}<button data-fecha>Fechar</button>`;
   $('#ficha').showModal();
 }
-// Mapa de chutes: meio campo, gol em cima. X vai de 0 a 100 rumo ao gol; Y menor que 50 é o lado direito do ataque.
-const CH = { gol: 'Gol', alvo: 'No gol', trave: 'Na trave', fora: 'Pra fora', bloq: 'Bloqueado' };
-function chutes(d) {
-  const vis = new Set(), out = [];
-  for (const { play: p } of d.commentary || []) {
-    const t = p?.type?.type || ''; if (!/^(shot-|goal|penalty)/.test(t) || vis.has(p.id) || p.period?.number > 4 || !(p.fieldPositionX > 0)) continue; vis.add(p.id);
-    const k = /^goal|scored/.test(t) ? 'gol' : /on-target|saved/.test(t) ? 'alvo' : /woodwork/.test(t) ? 'trave' : /blocked/.test(t) ? 'bloq' : 'fora';
-    const px = y => (100 - y) * 3.4, py = x => Math.min(262, (100 - x) * 5.25 + 10);
-    out.push({ k, t: p.team?.displayName, n: p.participants?.[0]?.athlete?.displayName || '', m: p.clock?.displayValue || '', x: px(p.fieldPositionY), y: py(p.fieldPositionX), x2: px(p.fieldPosition2Y ?? 50), y2: py(p.fieldPosition2X ?? 100), pen: /penalty/.test(t) });
-  }
-  return out;
-}
-const ponto = (s, r = 7) => s === 'gol' ? `<circle r="${r + 2}" class="cg"/><circle r="${r - 3}" class="cg2"/>` : s === 'alvo' ? `<circle r="${r}" class="ca"/>` : s === 'trave' ? `<circle r="${r}" class="cf"/><path d="M-3.500 0h7M0-3.500v7" class="cx2"/>` : s === 'bloq' ? `<rect x="${-r + 1}" y="${-r + 1}" width="${2 * r - 2}" height="${2 * r - 2}" class="cb"/>` : `<circle r="${r}" class="cf"/>`;
-let chT = null, chSel = null, chV = [];
-function vChutes(d, c) {
-  const nomes = d.header.competitions[0].competitors, dn = i => nomes.find(x => x.team.id === c[i].id).team.displayName, todos = chutes(d); if (!todos.length) return '';
-  const i = chT === null ? Math.max(0, c.findIndex(x => x.id === D.eu)) : chT; chV = todos.filter(s => s.t === dn(i));
-  const s = chV[chSel], n = k => chV.filter(x => x.k === k).length, ks = Object.keys(CH).filter(n);
-  return `<div class="abas cheia" role="group">${c.map((t, k) => `<button data-cht="${k}" aria-pressed="${k === i}">${h(t.n)}</button>`).join('')}</div>
-<svg class="mapa" viewBox="0 0 340 272" role="img" aria-label="${h(c[i].n)}: ${chV.length} chutes, ${ks.map(k => `${n(k)} ${CH[k].toLowerCase()}`).join(', ')}"><g class="risco"><path d="M1 10h338v262H1zM69 10v87h202V10M125 10v29h90V10M139 97a41 41 0 0 0 62 0"/><path class="tr" d="M151 10V3h38v7"/><circle cx="170" cy="71" r="1.500"/></g>
-${s ? `<path class="rumo" d="M${s.x} ${s.y}L${s.x2} ${s.y2}"/>` : ''}${chV.map((x, q) => [x, q]).sort((a, b) => (a[0].k === 'gol') - (b[0].k === 'gol')).map(([x, q]) => `<g class="${q === chSel ? 'sel' : ''}" transform="translate(${x.x.toFixed(1)} ${x.y.toFixed(1)})">${ponto(x.k)}</g>`).join('')}</svg>
-<p class="info" aria-live="polite">${s ? `<b>${h(s.m)} ${h(s.n)}</b>, ${CH[s.k].toLowerCase()}${s.pen ? ', pênalti' : ''}` : 'Toque num chute pra ver quem foi.'}</p>
-<div class="leg">${ks.map(k => `<span><svg viewBox="-10 -10 20 20" aria-hidden="true">${ponto(k)}</svg>${CH[k]} ${n(k)}</span>`).join('')}</div>
-<details class="lista"><summary>Ver em lista</summary>${chV.map(x => `<div><span>${h(x.m)}</span><span>${h(x.n)}</span><span>${CH[x.k]}</span></div>`).join('')}</details>`;
-}
 const pc = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '-';
-const PRI = ['Posse de bola', 'Gols esperados (xG)', 'Finalizações', 'No gol', 'Escanteios', 'Passes certos'];
 async function vNumeros(d, c) {
   const t = c.map(x => Object.fromEntries((d.boxscore?.teams?.find(y => y.team.id === x.id)?.statistics || []).map(s => [s.name, parseFloat(s.displayValue)])));
-  if (t.some(x => x.totalShots == null)) return '<h2>Números do jogo</h2><p class="vazio">Os números aparecem pouco depois de a bola rolar.</p>';
+  if (t.some(x => x.totalShots == null)) return '<p class="vazio">Os números aparecem pouco depois de a bola rolar.</p>';
   const xg = await D.xg(d.header.league?.slug, d.header.id || d.header.competitions[0].id, c[0].id);
   const n = k => t.map(x => x[k]), S = [['Posse de bola', t.map(x => Math.round(x.possessionPct) + '%'), n('possessionPct')], ...(xg ? [['Gols esperados (xG)', xg.map(n2), xg]] : []), ['Finalizações', n('totalShots')], ['No gol', n('shotsOnTarget')], ['Chutes bloqueados', n('blockedShots')], ['Defesas do goleiro', n('saves')], ['Escanteios', n('wonCorners')], ['Passes', n('totalPasses')], ['Passes certos', t.map(x => pc(x.accuratePasses, x.totalPasses)), t.map(x => x.accuratePasses / x.totalPasses)], ['Cruzamentos certos', t.map(x => `${x.accurateCrosses}/${x.totalCrosses}`), n('accurateCrosses')], ['Bolas longas certas', t.map(x => `${x.accurateLongBalls}/${x.totalLongBalls}`), n('accurateLongBalls')], ['Desarmes', n('effectiveTackles')], ['Interceptações', n('interceptions')], ['Cortes', n('totalClearance')], ['Faltas', n('foulsCommitted')], ['Impedimentos', n('offsides')], ['Amarelos', n('yellowCards')], ['Vermelhos', n('redCards')]];
-  const ln = S.filter(s => s[1].every(x => x != null && !/NaN|undefined/.test(x))), html = v => v.map(([k, v, w = v]) => `<div class="st"><b class="${w[0] > w[1] ? 'v' : ''}">${v[0]}</b><span>${k}</span><b class="${w[1] > w[0] ? 'v' : ''}">${v[1]}</b></div>`).join('');
-  const um = ln.filter(x => PRI.includes(x[0])), dois = ln.filter(x => !PRI.includes(x[0]));
-  return `<h2>Números do jogo</h2><div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>${html(um)}${dois.length ? dobra('nums', I.numeros, 'Mais números', `Desarmes, faltas, cruzamentos e outros ${dois.length - 3}`, html(dois)) : ''}`;
+  const ln = S.filter(s => s[1].every(x => x != null && !/NaN|undefined/.test(x)));
+  return `<div class="cab"><span>${esc(c[0].id, 22)}${h(c[0].n)}</span><span>${h(c[1].n)}${esc(c[1].id, 22)}</span></div>${ln.map(([k, v, w = v]) => `<div class="st"><b class="${w[0] > w[1] ? 'v' : ''}">${v[0]}</b><span>${k}</span><b class="${w[1] > w[0] ? 'v' : ''}">${v[1]}</b></div>`).join('')}`;
 }
 async function vPrevia(d, c) {
   const lg = d.header.league?.slug, tb = D.time.completo ? tab : D.tabelas().includes(lg) ? await D.classificacao(lg).catch(() => []) : [];
@@ -313,14 +292,14 @@ ${e.length ? `<div class="vao"></div><h2>Últimos confrontos</h2>${e.map(x => { 
 async function jogo(id, v, q = aba, so = false) {
   if (!id) return topo('Jogo') + `<div class="folha">${falhou ? erro : busca}</div>`;
   const d = await D.resumo(id), k = d.header.competitions[0], c = lados(d), s = k.status.type, L = lances(d, s.state !== 'pre' && daLiga(d) ? await D.linhaOficial(c[0].id, c[1].id, k.date, s.state === 'in') : null), est = d.gameInfo?.venue?.fullName, sj = D.semJogo(s.name), pr = s.state === 'pre' || sj, par = D.parado({ st: s.name }), sh = sj || k.timeValid === false;
-  const op = pr ? [['previa', 'Antes do jogo'], ['escala', 'Escalação']] : [['jogo', 'Resumo'], ['escala', 'Escalação']], at = op.some(o => o[0] === q) ? q : op[0][0];
-  const gols = i => { const g = {}; L.filter(l => l.i === i && (l.t === 'gol' || l.t === 'contra')).forEach(l => (g[l.a[0]?.n + (l.t === 'contra' ? ' (contra)' : '')] ||= []).push(l.m)); return Object.entries(g).map(([n, m]) => `${h(n)} ${h(m.join(', '))}`).join('<br>'); };
+  const op = pr ? [['previa', 'Antes do jogo'], ['escala', 'Escalação']] : [['jogo', 'Resumo'], ['numeros', 'Números'], ['escala', 'Escalação']], at = op.some(o => o[0] === q) ? q : op[0][0];
+  const gols = i => { const g = {}; L.filter(l => l.i === i && (l.t === 'gol' || l.t === 'contra')).forEach(l => (g[l.a[0]?.n + (l.t === 'contra' ? ' (contra)' : '')] ||= []).push(l.m)); return Object.entries(g).map(([n, m]) => `<span class="gq"><i data-n="${h(n)}">${h(n)}</i> ${h(m.join(', '))}</span>`).join(''); };
   const ps = k.competitors.map(x => x.shootoutScore).filter(x => x != null), pen = ps.length === 2 ? ['home', 'away'].map(l => k.competitors.find(x => x.homeAway === l).shootoutScore).join('-') : '';
   vivoJogo = s.state === 'in' || (pr && !sj && Date.parse(k.date) - Date.now() < 54e5);
   const lg = comp(d.header.league?.name), m = D.mudo(id), par0 = s.state !== 'pre' || Date.parse(k.date) < Date.now();
   if (m && par0 && !sj) { vivoJogo = false; return `<header class="topo">${v ? volta() : ''}<p>${quando(k.date)}, ${hora(k.date)}</p><h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="h">x</b><span>${esc(c[1].id, 62)}</span></div></header>
 <div class="folha"><div class="escudo">${I.mudo}<h2>Jogo silenciado</h2><p>Placar, lances e escalação estão escondidos. A tabela não conta este jogo, e os avisos dele não chegam.</p><button data-revela="${h(id)}">Já assisti, mostrar tudo</button></div></div>`; }
-  const miolo = `${await { jogo: () => vJogo(d, L, c), escala: () => vEscala(d, L, c), previa: () => vPrevia(d, c) }[at]()}
+  const miolo = `${await { jogo: () => vJogo(d, L, c), numeros: () => vNumeros(d, c), escala: () => vEscala(d, L, c), previa: () => vPrevia(d, c) }[at]()}
 <p class="nota">${[lg, est, d.gameInfo?.attendance > 0 && `${d.gameInfo.attendance.toLocaleString('pt-BR')} pessoas`, d.gameInfo?.officials?.[0] && `árbitro ${d.gameInfo.officials[0].displayName}`].filter(Boolean).map(h).join(' · ')}</p>`; if (so) return miolo;
   return `<header class="topo">${v ? volta() : ''}<p>${s.state === 'in' ? `<span class="vivo">${h(min(k.status.displayClock, s.name))}</span>` : par ? D.rotulo(s.name) : `${pr ? '' : 'Encerrado, '}${pr ? quando(k.date) : quando(k.date).toLowerCase()}${pr && k.timeValid === false ? ', horário a definir' : ''}`}</p>
 <h1>${h(c[0].n)}<br><small>x</small> ${h(c[1].n)}</h1><div class="duelo"><span>${esc(c[0].id, 62)}</span><b class="${pr ? 'h' : ''}">${pr ? (sh ? 'x' : hora(k.date)) : `${h(c[0].g)}-${h(c[1].g)}`}</b><span>${esc(c[1].id, 62)}</span></div>
@@ -462,11 +441,15 @@ function marcaNav(a, b) {
 // Troca só os pedaços que mudaram: o que é igual fica parado, e escudo não pisca.
 function poeTudo(el, html) {
   const m = document.createElement('template'); m.innerHTML = html;
-  const junta = (el, novo) => { const a = [...el.children], b = [...novo.children]; if (a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName || x.className !== b[i].className)) return el.replaceChildren(...novo.childNodes); a.forEach((x, i) => { if (x.outerHTML !== b[i].outerHTML) x.matches('.folha,.palco,.sub') ? junta(x, b[i]) : x.replaceWith(b[i]); }); };
+  const junta = (el, novo) => { const a = [...el.children], b = [...novo.children]; if (a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName || x.className !== b[i].className)) return el.replaceChildren(...novo.childNodes); a.forEach((x, i) => { if (x.outerHTML !== b[i].outerHTML) x.matches('.folha,.palco,.sub,.linha') ? junta(x, b[i]) : x.replaceWith(b[i]); }); };
   junta(el, m.content);
 }
 const esqueleto = (a, b) => topo({ jogo: 'Jogo', tabela: 'Classificação', numeros: 'Estatísticas', inicio: 'Camisa 12' }[a], '', !!b) + `<div class="folha">${busca}</div>`;
 // Filtro marcado à vista, nas faixas que rolam pro lado.
+// Autor de gol que não cabe em 1 linha no placar perde o 1º nome: D. Calvert-Lewin.
+function encurta(el) { for (const q of el.querySelectorAll('.gq')) { const n = q.firstElementChild, t = n.dataset.n, [, a, b = ''] = t.match(/^(.*?)( \(contra\))?$/); n.textContent = t; if (q.offsetHeight > parseFloat(getComputedStyle(q).lineHeight) * 1.5) n.textContent = N.breve(a) + b; } }
+const arruma = el => { centra(el); encurta(el); };
+addEventListener('resize', () => encurta(tela)); document.fonts?.ready.then(() => encurta(tela));
 const centra = el => { for (const q of ['.camps', '.abas:not(.cheia)']) for (const cx of el.querySelectorAll(q)) { const cp = cx.querySelector('[aria-pressed=true]'); if (cp && (cp.offsetLeft < cx.scrollLeft || cp.offsetLeft + cp.offsetWidth > cx.scrollLeft + cx.clientWidth)) cx.scrollLeft = cp.offsetLeft - 20; } };
 async function desenha(novo = false) {
   if (vai0) return; // a troca de tela está a caminho, e o endereço ainda é o de antes
@@ -480,10 +463,10 @@ async function desenha(novo = false) {
   if (!novo && $('.viz')) return void setTimeout(() => { if (n === vez) desenha(); }, 300); // o dedo está levando a tela: espera ele soltar
   caiu = falhou || x === null; agenda(); if (!caiu) aviso('');
   if (x === null) { if (ultimo && !novo) return aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); x = (a === 'tabela' ? topoQ(qualQ()) : a === 'numeros' ? topoQ(qualE(), 'Estatísticas') : topo('Camisa 12', '', !!b)) + `<div class="folha">${erro}</div>`; } // a troca de campeonato continua à mão
-  if (x === ultimo) return guia();
+  if (x === ultimo) { guia(); return convida(); }
   const ro = ['.rola', '.abas:not(.cheia)', '.camps'].map(s => [s, novo ? 0 : $(s)?.scrollLeft || 0]);
-  if (novo) tela.innerHTML = x; else poeTudo(tela, x); ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; }); centra(tela);
-  guia();
+  if (novo) tela.innerHTML = x; else poeTudo(tela, x); ultimo = x; ro.forEach(([s, l]) => { if ($(s) && l) $(s).scrollLeft = l; }); arruma(tela);
+  guia(); convida();
 }
 // Aba do time: o jogo ao vivo, ou o último. Resultado com mais de 7 dias dá lugar ao próximo, como no topo.
 function jogoTab() { const v = D.semPista(chel).filter(j => !D.parado(j)); const u = v.findLast(j => j.ok), p = v.find(pre); return (v.find(j => j.s === 'in') || (p && u && Date.now() - Date.parse(u.d) > 6048e5 ? p : u) || v[0])?.id; }
@@ -498,7 +481,7 @@ async function busco(tudo) {
 }
 const salvos = {}; let antes = location.hash;
 async function mudou() {
-  if (location.hash === antes) return; salvos[antes] = rolou ?? scrollY; rolou = null; const vim = indo; indo = false; antes = location.hash; aba = rota().c || abaNova; abaNova = null; chT = chSel = gSel = null; abertos.clear(); spoiler = false;
+  if (location.hash === antes) return; salvos[antes] = rolou ?? scrollY; rolou = null; const vim = indo; indo = false; antes = location.hash; aba = rota().c || abaNova; abaNova = null; gSel = null; abertos.clear(); spoiler = false;
   const p = posta; posta = false; await desenha(!p); scrollTo(0, vim ? salvos[antes] || 0 : 0); chegou?.(); chegou = null;
 }
 // Cada tela guarda no histórico a posição dela: 0 é a 1ª desde que o app abriu. As abas ocupam só a 1, então o Voltar do celular leva ao Início, e dali sai do app.
@@ -518,7 +501,7 @@ function irAba(k) {
   if (pos === p) return poeTela(k);
   if (!raiz()) history.replaceState({ n: 0 }, '', '#/inicio'); pos = 1; history.pushState({ n: 1 }, '', '#/' + k); return mudou(); // aberto por um aviso: o Início entra embaixo
 }
-// Tela vizinha, na ordem: as sub abas da tela (time e rodada no Início, resumo e escalação no Jogo), depois as abas de baixo. Jogo aberto pela lista só troca as sub abas.
+// Tela vizinha, na ordem: as sub abas da tela (time e rodada no Início, resumo, números e escalação no Jogo), depois as abas de baixo. Jogo aberto pela lista só troca as sub abas.
 // A vizinha é desenhada ao lado enquanto o dedo anda, e vira a tela de verdade no fim, sem redesenhar.
 function vizinha(l) {
   const r = rota(), sub = $('.sub'), bs = sub ? [...tela.querySelectorAll('[data-ini],[data-aba]')] : [], qual = b => b.dataset.ini || b.dataset.aba, i = bs.findIndex(x => x.ariaPressed === 'true'), par = bs[i + l] && qual(bs[i + l]);
@@ -535,22 +518,20 @@ function vizinha(l) {
   let html = '';
   return { alvo: tela, poe(cx) {
     const q = tela.getBoundingClientRect(), fora = document.createElement('div'); fora.className = 'janelinha'; fora.style.cssText = `left:${q.left}px;width:${q.width}px`; cx.style.left = l * 100 + '%'; fora.append(cx); document.body.append(fora);
-    const espera = setTimeout(() => { cx.innerHTML = esqueleto(k); }, 60); previa().then(x => { if (!cx.isConnected) return; cx.innerHTML = html = x; centra(cx); }, () => {}).finally(() => clearTimeout(espera)); return fora;
+    const espera = setTimeout(() => { cx.innerHTML = esqueleto(k); }, 60); previa().then(x => { if (!cx.isConnected) return; cx.innerHTML = html = x; arruma(cx); }, () => {}).finally(() => clearTimeout(espera)); return fora;
   }, larga() { marcaNav(k); },
   vai(cx) {
     if (k === 'inicio') ini = 'rodada'; abaNova = k === 'jogo' ? fim : null;
-    if (cx) { rolou = scrollY; const pronta = !!html; tela.replaceChildren(...cx.childNodes); cx.parentElement?.remove(); ultimo = pronta ? html : ''; posta = pronta; centra(tela); scrollTo(0, 0); }
+    if (cx) { rolou = scrollY; const pronta = !!html; tela.replaceChildren(...cx.childNodes); cx.parentElement?.remove(); ultimo = pronta ? html : ''; posta = pronta; arruma(tela); scrollTo(0, 0); }
     return new Promise(f => { chegou = f; irAba(k); });
   } };
 }
-deslize(tela, { pode: x => !perguntando() && !document.querySelector('dialog[open]') && !x.closest('.graf,.mapa'), destino: vizinha, calma: () => calma.matches });
+deslize(tela, { pode: x => !perguntando() && !document.querySelector('dialog[open]') && !x.closest('.graf'), destino: vizinha, calma: () => calma.matches });
 document.addEventListener('click', e => {
-  const mp = e.target.closest('.mapa, .graf');
-  if (mp) { // o toque pega o ponto mais perto, sem exigir mira
-    const r = mp.getBoundingClientRect(), v = mp.viewBox.baseVal, x = (e.clientX - r.left) * v.width / r.width, y = (e.clientY - r.top) * v.height / r.height;
-    if (mp.classList.contains('graf')) gSel = gV.reduce((m, _, i) => Math.abs(gx(i, gV.length) - x) < Math.abs(gx(m, gV.length) - x) ? i : m, 0);
-    else { const d = chV.map(s => Math.hypot(s.x - x, s.y - y)), m = d.indexOf(Math.min(...d)); chSel = d[m] < 30 ? m : null; }
-    return desenha();
+  const mp = e.target.closest('.graf');
+  if (mp) { // o toque pega a rodada mais perto, sem exigir mira
+    const r = mp.getBoundingClientRect(), x = (e.clientX - r.left) * mp.viewBox.baseVal.width / r.width;
+    gSel = gV.reduce((m, _, i) => Math.abs(gx(i, gV.length) - x) < Math.abs(gx(m, gV.length) - x) ? i : m, 0); return desenha();
   }
   const ab = e.target.closest('#nav a'); if (ab) { e.preventDefault(); return irAba(ab.getAttribute('href').slice(2)); }
   const lk = e.target.closest('a[href^="#"]'); if (lk) { if (vai0 || lk.getAttribute('href') === location.hash) e.preventDefault(); return; }
@@ -565,8 +546,8 @@ document.addEventListener('click', e => {
   if (s.time) { poeTime(s.time); if (per) return vai(E.feito ? '' : etapas()[1]); $('#janela').close(); if (!raiz()) irAba('inicio'); if (A.estado === 'ligado' && !A.conhece(s.time)) recado(`Avisos do ${D.time.n} desligados.`, '<button data-janela="avisos">Escolher</button>'); return vai(''); }
   if ('avpronto' in s) { A.confirma(); mandaAvisos(); return vai('tema'); }
   if ('avpula' in s) return vai('tema');
-  if ('instala' in s) { const i = window.instala; window.instala = null; i?.prompt(); ultimo = ''; return desenha(); }
-  if ('dispensa' in s) { E.dispensa(); ultimo = ''; return desenha(); }
+  if ('instala' in s) { const i = window.instala; window.instala = null; b.closest('dialog').close(); return i?.prompt(); }
+  if (s.clipe) return abreClipe(s.clipe, s.t);
   if (s.abre) return janelaTime(s.abre);
   if (s.liga) { if (b.getAttribute('aria-checked') === 'true') A.desliga(s.liga); else if (!A.religa(s.liga)) return janelaTime(s.liga); return mudaAvisos(`[data-liga=${s.liga}]`); } // time sem escolha: a janela pergunta, e nada liga sozinho
   if (s.nv) { A.poeNivel(s.t, s.l, s.nv); return mudaAvisos(`[data-t="${s.t}"][data-l="${s.l}"][data-nv="${s.nv}"]`); }
@@ -581,7 +562,6 @@ document.addEventListener('click', e => {
   if (s.revela) { $('#ficha').innerHTML = `<h2>Mostrar o placar?</h2><p>O resultado e os lances aparecem na hora.</p><button data-som="${h(s.revela)}">Mostrar</button><button class="sec" data-fecha>Ainda não vi</button>`; return $('#ficha').showModal(); }
   if (s.tenta) { b.disabled = true; b.textContent = 'Buscando…'; ultimo = ''; return ciclo(); }
   if (s.spoiler) { spoiler = true; return desenha(); }
-  if (s.cht) { chT = +s.cht; chSel = null; return desenha(); }
   const foco = Object.entries(s)[0];
   if (s.rod) rod = +s.rod; else if (s.ini) ini = s.ini; else if (s.tudo) tudo[s.tudo] = !tudo[s.tudo]; else if (s.aba) aba = s.aba; else if (s.lado) lado = s.lado; else if (s.camp) { camp = s.camp; gSel = parte = conf = null; spoiler = false; } else if (s.parte) parte = s.parte; else if (s.conf) conf = s.conf; else if (s.modo) modo = s.modo; else if (s.cat) { if (modo === 'jog') cat = s.cat; else catT = s.cat; } else return;
   if (s.cat || s.modo || s.camp) { // marca o toque na hora e avisa se a rede demorar

@@ -1,6 +1,6 @@
 // Recebe o aviso e abre o jogo no toque. Antes de mostrar, confere os jogos silenciados neste aparelho.
 // O app inteiro já fica guardado na 1ª visita, pra abrir sem sinal depois. Arquivo novo em app/ entra nesta lista (o teste cobra).
-const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/chave.js', '/chaves.js', '/dados.js', '/destaque.js', '/escolhas.js', '/fotos.js', '/gestos.js', '/lances.js', '/mata.js', '/nomes.js', '/perguntas.js', '/rodadas.js', '/rodadas-br.js', '/times.js', '/manifest.webmanifest', '/icone-2-180.png', '/logos/17635.png', '/numeros.json', '/numeros-paulista.json', '/numeros-brasileirao.json', '/numeros-copas.json'];
+const ARQUIVOS = ['/', '/app.css', '/app.js', '/avisos.js', '/campo.js', '/chave.js', '/chaves.js', '/dados.js', '/destaque.js', '/escolhas.js', '/fotos.js', '/gestos.js', '/lances.js', '/linha.js', '/mata.js', '/narra.js', '/nomes.js', '/perguntas.js', '/rodadas.js', '/rodadas-br.js', '/times.js', '/manifest.webmanifest', '/icone-2-180.png', '/logos/17635.png', '/numeros.json', '/numeros-paulista.json', '/numeros-brasileirao.json', '/numeros-copas.json'];
 const NUMEROS = /^\/numeros[\w-]*\.json$/;
 // Cada versão do app mora numa pasta própria, e `atual` diz qual vale. Assim nunca se mistura arquivo novo com velho, nem se a conexão cair no meio.
 let nome = '';

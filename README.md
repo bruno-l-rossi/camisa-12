@@ -18,7 +18,7 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Trocar de time ou de tema:** na engrenagem do topo. Com "Lembrar minha escolha" desligado, o app pergunta o time toda vez que abre.
 - **Ver o jogo da vez:** o topo mostra o placar com bola rolando e o resultado depois. O próximo jogo entra 24 horas antes, ou quando o resultado faz 7 dias.
 - **Acompanhar a rodada:** na aba da rodada, todos os jogos por horário, com setas pra anterior e a próxima.
-- **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
+- **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, cada gol com 1 frase de como foi. Embaixo, cartões e trocas em 2 colunas, 1 por time, e as defesas e quase gols. Números, com gols esperados (xG), e Escalação, com fotos e banco de reservas, ficam em abas próprias. Na Copa do Brasil, a fonte não manda as frases nem os quase gols.
 - **Receber avisos:** de 1 ou mais times, com uma escolha por campeonato: todos os jogos, só os do time ou nada. Recopa, Supercopa e amistosos do seu time avisam junto. Exemplo: a Premier League inteira, só o Chelsea na FA Cup e só os jogos do Palmeiras. Chegam os gols e o placar final de cada partida escolhida, e a escalação do seu time. Fica no sino, com o seu time em primeiro. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
 - **Trocar de tela com o dedo:** deslize pro lado. No Início, passa do time pra rodada; no Jogo, do resumo pra escalação. Depois segue pra próxima aba. Tocar na aba aberta volta pro topo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti". No Android, dá pra silenciar pela própria notificação, sem abrir o app.
@@ -47,13 +47,13 @@ Até o 1º jogo do campeonato novo, a tabela e as estatísticas mostram a ediç�
 | Faixa na cor do time, na tabela (escura no Capivariano) | Premier League: 4 primeiros. Brasileirão: zona da Libertadores (7 times em 2026, 5 em 2027, e pode crescer). Paulista: os 8 que vão pro mata-mata |
 | Faixa vermelha na tabela | Zona de rebaixamento |
 
-No mapa de chutes, a legenda fica embaixo do campo. Toque num chute pra ver quem foi.
-
 ## Dúvidas comuns
 
 **O aviso de gol não chega.** No iPhone, ele só funciona pelo ícone da Tela de Início, com iOS 16.4 ou mais novo. Nos dois sistemas, veja se as notificações do app estão liberadas nos ajustes do celular.
 
 **Como vejo os outros gols do jogo?** Toque no aviso. Ele abre a página do jogo, com todos os lances.
+
+**Como vejo o vídeo do gol?** No Resumo do jogo, toque em **Ver o gol**. O vídeo é da ESPN Brasil e abre dentro do app. Ele costuma sair alguns minutos depois do gol, quase sempre nos campeonatos ingleses. Nos brasileiros é raro.
 
 **Quando devo silenciar?** Antes de a bola rolar. Depois, o placar já aparece ao abrir o app.
 

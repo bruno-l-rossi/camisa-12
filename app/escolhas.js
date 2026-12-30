@@ -12,10 +12,12 @@ export let lembra = le('lembra') !== 'nao', feito = !!le('feito') && !!time;
 export const poeTime = k => { time = k; grava('time', k); };
 export const poeTema = (v, guarda = true) => { tema = v; if (guarda) grava('tema', v); };
 export const poeLembra = v => { lembra = v; grava('lembra', v ? null : 'nao'); };
-export const termina = () => { feito = true; grava('feito', '1'); guia = true; grava('guia', '1'); };
+export const termina = () => { feito = true; grava('feito', '1'); visita(); guia = true; grava('guia', '1'); };
 // Destaque do sino e da engrenagem: aparece 1 vez, no 1º Início depois das perguntas.
 export let guia = !!le('guia');
 export const viuGuia = () => { guia = false; grava('guia', null); };
-// Convite pra instalar: fechou 1 vez, não volta.
+// Painel pra instalar: sobe na 2ª visita, 30 min ou mais depois da 1ª. Fechou 1 vez, não volta.
+const v1 = +le('visita') || 0; export const voltou = v1 > 0 && Date.now() - v1 > 18e5;
+const visita = () => { if (!le('visita')) grava('visita', Date.now()); }; if (feito) visita();
 export let dispensou = !!le('convite');
 export const dispensa = () => { dispensou = true; grava('convite', 'nao'); };
