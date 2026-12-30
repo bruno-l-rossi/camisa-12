@@ -6,7 +6,8 @@ html[data-tema=escuro]{--folha:#0B1030;--tinta:#EEF1FF;--apoio:#A7B0DA;--linha:#
 html[data-tema=escuro][data-time=pal]{--folha:#0A1711;--tinta:#EAF5EE;--apoio:#9DB8A9;--linha:#213A2D;--claro:#15291F;--topo:#00502C;--link:#6FD19C;--campo:#0B3A25;--risco:#3F6B54;--balao:#1D3D2D;--g0:#DDF3E6}
 html[data-tema=escuro][data-time=cap]{--folha:#1A0D0D;--tinta:#FBEDEC;--apoio:#CFA9A7;--linha:#452726;--claro:#321A1A;--topo:#9A1016;--link:#FF9A94;--campo:#4A1114;--risco:#7A4A48;--balao:#4A2625;--g0:#FFD9D6}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--topo);-webkit-text-size-adjust:100%}
+/* overflow-x aqui e no body: só no body, a tela que sai pra direita alargava a página, e o menu de baixo esticava junto */
+html{overflow-x:clip;background:var(--topo);-webkit-text-size-adjust:100%}
 body{font:500 14px/1.4 "Albert Sans",system-ui,sans-serif;color:var(--tinta);max-width:480px;margin:0 auto;min-height:100dvh;background:var(--topo);font-variant-numeric:tabular-nums}
 button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:0;cursor:pointer;text-align:inherit;padding:0}
 main{outline:0}
@@ -41,12 +42,14 @@ body::before{content:"";position:fixed;z-index:4;top:0;left:0;right:0;height:env
 /* início: jogo do topo e 1 linha por jogo do time */
 .sino{position:absolute;right:50px;top:calc(env(safe-area-inset-top) + 4px);width:44px;height:44px;display:grid;place-items:center;color:rgba(255,255,255,.88)}.sino.tt{right:6px}.sino svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* faixa de cima: a linha do jogo à esquerda, os 2 ícones à direita e uma linha fina embaixo */
-.barra .cap>p:first-child{padding:0 80px 0 0;height:45px;line-height:44px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.2)}.barra .vivo{line-height:20px}
+.barra .cap>p:first-child{padding:0 80px 0 0;height:45px;line-height:44px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.2)}.barra .vivo{line-height:20px}.hj{display:inline-block;line-height:20px;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:20px;padding:1px 11px;margin-right:4px}
 .baixo{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:20px}.baixo .cap{display:block}.baixo .duelo{margin-top:16px;grid-template-columns:1fr 104px 1fr;gap:4px}.baixo .duelo b{min-width:0}.baixo .pn{margin-top:10px}
 .duelo>.dt{width:auto;height:auto;background:none;border-radius:0;justify-items:center;align-content:start;gap:7px;font:400 18px/1.15 Marcellus,serif}.duelo>.dt:first-child{justify-self:stretch}.dt i{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:#fff}@media(max-width:380px){.baixo .duelo{grid-template-columns:1fr 92px 1fr;gap:2px;margin-inline:-8px}.duelo>.dt{font-size:16px}}@media(max-width:350px){.barra .cap>p:first-child{font-size:13px}.baixo .duelo{grid-template-columns:1fr 84px 1fr}.duelo>.dt{font-size:15px}}
 .abas em{font-style:normal;font-size:12px;font-weight:700;margin-left:8px;padding:2px 8px;border-radius:10px;background:#fff;color:var(--vivo);white-space:nowrap}@media(max-width:380px){.abas em span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .tit{display:flex;align-items:center;justify-content:space-between;padding:0 20px;min-height:44px}.tit button{min-height:44px;color:var(--link);font-weight:700}.tit+.dica{margin-top:-8px;padding-bottom:8px}
 .lj{display:grid;grid-template-columns:44px 30px 1fr auto;gap:12px;align-items:center;margin:0 20px;min-height:58px;padding:7px 0;border-top:1px solid var(--linha)}.lj .qd{font-size:13px;line-height:1.35;color:var(--apoio)}.lj b{font-weight:700;font-size:15px}.lj small{display:block;font-size:13px;color:var(--apoio)}.lj .v{font-size:16px;display:flex;align-items:center;gap:8px}.lj .v b{font-size:17px}
+/* jogo de hoje na lista: fundo claro, como a linha do time na rodada */
+.lj.hoje{background:var(--claro);margin:0 8px;padding:7px 12px;border-radius:12px;border-top-color:transparent}.lj.hoje+.lj{border-top-color:transparent}.lj.hoje .qd b{display:block;font-size:13px;color:var(--tinta)}
 
 /* rodada */
 .rod{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;padding:0 12px 6px}.rod p{color:var(--apoio);font-size:13px}

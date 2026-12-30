@@ -20,7 +20,7 @@ Depois abra pelo ícone e responda 3 perguntas: seu time, quais avisos quer e te
 - **Acompanhar a rodada:** na aba da rodada, todos os jogos por horário, com setas pra anterior e a próxima.
 - **Abrir qualquer jogo:** gols, gols anulados e pênaltis perdidos em destaque, números com gols esperados (xG), escalação com fotos e banco de reservas. Trocas, cartões amarelos e mapa de chutes abrem no toque.
 - **Receber avisos:** de 1 ou mais times, com uma escolha por campeonato: todos os jogos, só os do time ou nada. Recopa, Supercopa e amistosos do seu time avisam junto. Exemplo: a Premier League inteira, só o Chelsea na FA Cup e só os jogos do Palmeiras. Chegam os gols e o placar final de cada partida escolhida, e a escalação do seu time. Fica no sino, com o seu time em primeiro. Cada jogo tem 1 notificação, com o placar e o último lance. O toque abre a página do jogo.
-- **Trocar de tela com o dedo:** deslize pro lado. No Início, passa do time pra rodada e depois segue pro time, a Tabela e as Estatísticas. Tocar na aba aberta volta pro topo.
+- **Trocar de tela com o dedo:** deslize pro lado. No Início, passa do time pra rodada; no Jogo, do resumo pra escalação. Depois segue pra próxima aba. Tocar na aba aberta volta pro topo.
 - **Silenciar um jogo:** pra ver depois sem spoiler. O placar some do app, da tabela e dos avisos até você tocar em "Já assisti". No Android, dá pra silenciar pela própria notificação, sem abrir o app.
 
 - **Ver a tabela** do campeonato do seu time: geral, em casa e fora. A troca de campeonato fica no topo da tela.
