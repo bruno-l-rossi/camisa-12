@@ -52,4 +52,9 @@ export function eventos(d, L, c, clipes = []) {
   }
   return E.reverse();
 }
+// Vídeo de melhores momentos da ESPN Brasil. A etiqueta dela também vai em corte curto, só com os gols e em reação, então valem juntos o nome ou o título, a duração e a hora.
+export function melhores(vs, inicio) {
+  const v = vs.filter(x => { const q = (H(x.originalPublishDate) - H(inicio)) / MIN, n = x.nome || ''; return x.duration >= 120 && x.duration <= 600 && q > 90 && q < 2880 && (/final[_ ]?game[_ ]*hi/i.test(n) || /melhores momentos/i.test(x.headline)) && !/react|coletiva|gols|curto|rodada/i.test(n) && !/rea[çc]|coletiva|rodada/i.test(x.headline); });
+  return v.sort((a, b) => b.duration - a.duration)[0] || null;
+}
 export const lista = v => v.length < 2 ? v.join('') : v.slice(0, -1).join(', ') + ' e ' + v.at(-1);

@@ -4,7 +4,7 @@ import { FOTOS } from './fotos.js';
 import { linhas, oficiais, curto, entrou } from './campo.js';
 import { comAnulados } from './lances.js';
 import * as N from './narra.js';
-import { eventos, lista } from './linha.js';
+import { eventos, lista, melhores } from './linha.js';
 import { destaque } from './destaque.js';
 import { TIMES, LIGAS } from './times.js';
 import * as E from './escolhas.js';
@@ -208,9 +208,14 @@ function lance(e, c) {
     : `<div class="${e.t === 'quase' ? 'cq' : 'cn'}">${e.t === 'quase' ? '' : `<b>${e.t === 'vm' ? `${n} expulso` : e.t === 'perdido' ? `Pênalti perdido, ${n}` : `Gol anulado${e.n ? ', ' + n : ''}`}</b>`}${fr}${play(e, 'Ver o lance')}</div>`;
   return `<div class="lt k-${e.t}"><span class="m">${h(e.m)}</span><span class="zno">${ICONE[e.t]}</span>${miolo}${gol ? '' : esc(c[e.i].id, 18)}<span class="sr"> (${h(c[e.i].n)})</span></div>`;
 }
+// Melhores momentos: só com o jogo encerrado e o vídeo no ar. Sem ele, nada no lugar.
+function cartao(v, c) {
+  const s = Math.round(v.duration), t = `Melhores momentos de ${c[0].n} x ${c[1].n}`;
+  return `<button class="mc" data-clipe="${h(v.id)}" data-t="${h(t)}"><span>${v.capa ? `<img alt="" data-capa src="${h(v.capa)}">` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></span><div><b>Ver melhores momentos</b><small>ESPN Brasil, ${Math.floor(s / 60)}min${String(s % 60).padStart(2, '0')}</small></div></button>`;
+}
 async function vJogo(d, L, c) {
-  const vivo = d.header.competitions[0].status.type.state === 'in', E = eventos(d, L, c, vivo && !/^eng\./.test(d.header.league?.slug || '') || navigator.connection?.saveData ? [] : await D.clipes(d.header.id, vivo));
-  return E.length ? `<div class="linha">${E.map(e => lance(e, c)).join('')}</div>` : `<p class="vazio">${vivo ? 'Gols, cartões e trocas aparecem aqui assim que acontecerem.' : 'A fonte não mandou os lances deste jogo.'}</p>`;
+  const k = d.header.competitions[0], vivo = k.status.type.state === 'in', vs = vivo && !/^eng\./.test(d.header.league?.slug || '') || navigator.connection?.saveData ? [] : await D.clipes(d.header.id, vivo, () => { if (rota().a === 'jogo' && String(rota().b || jogoTab()) === String(d.header.id)) desenha(); }), E = eventos(d, L, c, vs), mm = k.status.type.state === 'post' && melhores(vs, k.date);
+  return (mm ? cartao(mm, c) : '') + (E.length ? `<div class="linha">${E.map(e => lance(e, c)).join('')}</div>` : `<p class="vazio">${vivo ? 'Gols, cartões e trocas aparecem aqui assim que acontecerem.' : 'A fonte não mandou os lances deste jogo.'}</p>`);
 }
 // O vídeo toca no player da ESPN, dentro do app. Fechar tira o player da página, e o som para.
 function abreClipe(id, t) {
@@ -243,7 +248,7 @@ function cara(p, k, grande = false) {
   return `<span class="cam ${comFoto.has(i) ? 'ft' : ''}" ${st}>${FOTOS[i] && !semFoto.has(i) ? `<s><img class="${grande ? 'gr2' : ''}" alt="" data-foto="${h(i)}" src="${FT}${grande ? '110x140' : '40x40'}/${FOTOS[i]}.png"></s>` : ''}<i ${st}>${h(p.jersey)}</i></span>`;
 }
 document.addEventListener('load', e => { const i = e.target.dataset?.foto; if (i) { comFoto.add(i); e.target.closest('.cam')?.classList.add('ft'); } }, true);
-document.addEventListener('error', e => { const k = e.target.dataset?.esc; if (k) { if (navigator.onLine) semEsc.add(k); e.target.outerHTML = sigla(k, +e.target.getAttribute('width')); return; } const i = e.target.dataset?.foto; if (!i) return; semFoto.add(i); comFoto.delete(i); e.target.closest('.cam')?.classList.remove('ft'); (e.target.classList.contains('gf') ? e.target : e.target.parentElement).remove(); }, true);
+document.addEventListener('error', e => { if (e.target.dataset?.capa != null) return e.target.remove(); const k = e.target.dataset?.esc; if (k) { if (navigator.onLine) semEsc.add(k); e.target.outerHTML = sigla(k, +e.target.getAttribute('width')); return; } const i = e.target.dataset?.foto; if (!i) return; semFoto.add(i); comFoto.delete(i); e.target.closest('.cam')?.classList.remove('ft'); (e.target.classList.contains('gf') ? e.target : e.target.parentElement).remove(); }, true);
 async function vEscala(d, L, c) {
   const rs = c.map(t => d.rosters?.find(r => r.team.id === t.id)).filter(r => r?.roster?.some(p => p.starter));
   if (rs.length < 2) return '<p class="vazio">A escalação sai cerca de 1 hora antes do jogo.</p>';

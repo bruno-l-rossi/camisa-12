@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { eventos, lista } from '../app/linha.js';
+import { eventos, lista, melhores } from '../app/linha.js';
 const T0 = Date.parse('2026-12-05T12:30:00Z'), iso = m => new Date(T0 + m * 6e4).toISOString(), c = [{ id: '1', n: 'Chelsea' }, { id: '2', n: 'Hull City' }];
 const d = (commentary = []) => ({ header: { competitions: [{ date: iso(0), competitors: [{ homeAway: 'home', team: { displayName: 'Chelsea' } }, { homeAway: 'away', team: { displayName: 'Hull City' } }] }] }, commentary });
 const L = (t, m, i, n, x = {}) => ({ t, m: m + "'", w: T0 + m * 6e4, i, a: [{ id: n, n }], pl: '', sub: t, tx: '', ...x }), V = (id, headline, m, duration = 50) => ({ id, headline, originalPublishDate: iso(m), duration });
@@ -41,4 +41,11 @@ test('título sem jogador vale pro último gol do time; se cita alguém, ou sem 
   assert.deepEqual(ids([V('1', t, 14)]), ['', '', '1']); assert.deepEqual(ids([V('1', t, 45)]), ['', '', '']); assert.deepEqual(ids([V('1', t, 20)], d()), ['', '', '']);
   for (const x of ['Gol do Chelsea! Enzo Fernández dá lindo passe', 'Gol do Arsenal! Zaga dá bobeira', 'Gol anulado do Chelsea! Impedimento na jogada', 'Quase gol do Chelsea! Bola passa perto']) assert.deepEqual(ids([V('1', x, 20)]), ['', '', ''], x);
   assert.deepEqual(ids([V('2', 'Gol do Chelsea! Reece James bate forte e amplia', 21), V('1', t, 22)]), ['', '2', '']);
+});
+test('melhores momentos: reconhece o vídeo certo e deixa os parecidos de fora', () => {
+  const M = (id, headline, nome, duration, m = 140) => ({ id, headline, nome, duration, originalPublishDate: iso(m) }), um = (...v) => melhores(v, iso(0))?.id || null, F = 'Hu_BR_futebol_a_x_b_mm_finalgamehighlight';
+  assert.equal(um(M('1', 'A goleia o B; VEJA', F, 349)), '1'); assert.equal(um(M('1', 'A bate o B; VEJA melhores momentos', 'Hu_mm_a_x_b_highlight', 262)), '1'); assert.equal(um(M('1', 'A vence', 'a_x_b_mm_final_game_ highlight', 297)), '1');
+  assert.equal(um(M('1', 'Falha grotesca; VEJA', 'a_x_b_final_game_highlight', 130), M('2', 'A vence o B', F, 297)), '2');
+  for (const x of [M('1', 'As reações do técnico na final', 'a_x_b_mm_REACT_final_game_highlight', 380), M('1', 'A campeão com gols de X', 'a_x_b_gols_final_game_higlight', 187), M('1', 'A eliminado nos pênaltis', 'PENALTIS_CURTO_final_game_highlight', 21), M('1', 'VEJA os golaços da rodada', 'top_golacos_rodada16_highlight', 207), M('1', 'A faz gol', 'gol_highlight', 56), M('1', 'A x B em 2020: melhores momentos', F, 300, -900), M('1', 'A vence o B', F, 300, 60)]) assert.equal(um(x), null, x.headline);
+  assert.equal(um(), null);
 });

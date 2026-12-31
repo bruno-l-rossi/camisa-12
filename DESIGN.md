@@ -53,6 +53,7 @@ Marcellus nos títulos e no placar do topo. Albert Sans no texto e em todo núme
 - Rankings: os 3 primeiros em destaque, com escudo, nome e número maiores. O 1º é o maior.
 - Raio-x: barra cheia é o 1º lugar, em 1 cor só. Posição sempre escrita ao lado.
 - Tela do jogo, Resumo: 1 linha só, do lance mais recente pro mais antigo, com Intervalo e Fim de jogo como divisórias. Gol em cartão com foto, placar e frase; expulsão e gol anulado em vermelho; cartão e troca em linha fina cinza, com as trocas do mesmo minuto juntas. Quase gol só entra se bateu na trave ou ganhou clipe. A frase do gol é o título do clipe da ESPN Brasil; sem clipe, sai por regra (`app/narra.js`) e é trocada quando o clipe chega. Ver o gol abre o player da ESPN numa janela, sem sair do app. A lista é montada em `app/linha.js`. Números ficam só na sub aba Números. Autor que quebraria a linha do placar é abreviado (D. Calvert-Lewin).
+- Melhores momentos: cartão com a capa do vídeo no topo do Resumo, em cima de Fim de jogo, com a duração. Só com o jogo encerrado e o vídeo publicado pela ESPN Brasil; sem ele, nada no lugar. Se a capa falhar, fica o fundo escuro com o play. Abre a mesma janela do Ver o gol.
 - Placar no topo: autor de gol que não cabe em 1 linha perde o 1º nome (D. Calvert-Lewin). Quem cabe fica inteiro.
 - Evitar: gradiente, emoji como ícone.
 - Foto de jogador: pedido do Bruno em 27/12/2026. Vem direto do site da Premier League, nada é copiado pra cá. Sem foto, fica o número na cor do uniforme.

@@ -196,12 +196,13 @@ export async function xg(liga, id, casa) {
 // Jogo encerrado há horas não muda, e o de outro dia muda pouco: guarda por mais tempo. Perto da bola rolar, 12 s.
 const folga = id => { const j = Object.values(armarios).map(a => a.jogos.get(String(id))).find(Boolean), t = j && Date.now() - Date.parse(j.d); return !j ? 12 : j.ok && t > 6 * 36e5 ? 600 : j.s === 'pre' && t < -3 * 36e5 ? 120 : 12; };
 export const resumo = (id, seg = folga(id)) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
-// Clipes dos lances, com título em português da ESPN Brasil. Saem minutos depois do gol: com bola rolando, 1 busca por minuto. Nunca seguram a tela por mais de 0,8 s.
+// Clipes dos lances, com título em português da ESPN Brasil. Saem minutos depois do gol: com bola rolando, 1 busca por minuto. Nunca seguram a tela por mais de 0,8 s: se a resposta demora e traz novidade, chama `tarde`.
 const videos = new Map();
-export async function clipes(id, vivo) {
-  const v = videos.get(id) || { l: [] }; videos.set(id, v);
-  const p = pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}&lang=pt&region=br`, vivo ? 60 : folga(id) > 60 ? 600 : 120).then(d => { v.l = (d.videos || []).filter(x => x.id && x.headline && x.originalPublishDate).map(({ id, headline, originalPublishDate, duration }) => ({ id: String(id), headline, originalPublishDate, duration })); }).catch(() => {});
-  await Promise.race([p, new Promise(f => setTimeout(f, 800))]); return v.l;
+export async function clipes(id, vivo, tarde) {
+  const v = videos.get(id) || { l: [] }, tinha = v.l.map(x => x.id).join(); let foi = false; videos.set(id, v);
+  const p = pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}&lang=pt&region=br`, vivo ? 60 : folga(id) > 60 ? 600 : 120).then(d => { v.l = (d.videos || []).filter(x => x.id && x.headline && x.originalPublishDate).map(({ id, headline, originalPublishDate, duration, thumbnail, tracking }) => ({ id: String(id), headline, originalPublishDate, duration, capa: /^https:/.test(thumbnail || '') ? thumbnail : '', nome: tracking?.trackingName || '' })); }).catch(() => {});
+  p.then(() => { if (foi && v.l.map(x => x.id).join() !== tinha) tarde?.(); });
+  await Promise.race([p, new Promise(f => setTimeout(f, 800))]); foi = true; return v.l;
 }
 
 export async function classificacao(l = time.ligas[0]) {

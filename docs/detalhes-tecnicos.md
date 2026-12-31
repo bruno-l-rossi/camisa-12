@@ -22,7 +22,7 @@ Ele guarda só o endereço de aviso de cada aparelho, os times e campeonatos lig
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
 | `app/destaque.js` | Escolhe o jogo do topo da tela inicial |
 | `app/lances.js` | Junta os gols anulados aos lances do jogo |
-| `app/linha.js` | Linha única do Resumo, e qual clipe é de qual lance |
+| `app/linha.js` | Linha única do Resumo, qual clipe é de qual lance e qual vídeo é o de melhores momentos |
 | `app/narra.js` | Frase do gol por regra, e limpeza do título do clipe |
 | `app/manifest-che.webmanifest`, `-pal`, `-cap` | Um por time, iguais menos na cor da barra de botões do Android (`theme_color`). O `manifest.webmanifest` vale até a pessoa escolher o time |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
@@ -68,6 +68,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 
 ## Limites
 - Clipe do gol: vem do resumo da ESPN em português e depende de ela publicar. O app casa pelo sobrenome no título e pela hora. Título que só diz o time vale pro último gol dele nos 20 minutos anteriores. Sem clipe, fica a frase por regra. Os clipes em espanhol são bloqueados no Brasil.
+- Melhores momentos (`melhores`, em `linha.js`): vídeo de 2 a 10 minutos, com a etiqueta de fim de jogo ou o título certo, publicado de 90 minutos a 2 dias depois do começo. Medido em 31/12/2026: 20 de 30 jogos da Premier League em dezembro, 3 de 5 no Brasileirão, 3 de 5 na Libertadores, 2 de 5 na Copa do Brasil, 3 de 4 na Copa da Liga e 0 de 2 na FA Cup. A capa pesa cerca de 170 KB e a ESPN não oferece uma menor.
 - Barra de botões do Android: no app instalado, a cor vem do manifesto, gravada no aparelho. O Chrome confere no máximo 1 vez por dia, com o app aberto, e troca sem perguntar. Depois de mudar de time, a cor nova demora. O `id` dos manifestos não pode mudar: com outro, o Chrome acha que é outro app.
 - Estatísticas das copas: `scripts/numeros-copas.mjs` monta `app/numeros-copas.json` 4 vezes por dia, com times, goleiros e gols + assistências. O app só lê esse arquivo. Sem ele, consulta a ESPN direto, com até 134 pedidos numa copa. Fora o G/A, os rankings de jogador da Copa do Brasil e das copas inglesas vêm da ESPN na hora.
 - O GitHub atrasa tarefa agendada. Em 28 e 29/12/2026, com 2 horários na hora cheia, a espera foi de 7 a 10 horas. Se os 4 horários novos não resolverem, a saída é o Worker de avisos disparar a tarefa, porque o agendamento dele é próprio.
