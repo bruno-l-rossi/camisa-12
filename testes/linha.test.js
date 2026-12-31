@@ -28,3 +28,17 @@ test('quase gol: só trave e lance com clipe, no lugar certo da linha', () => {
   const E = eventos(d([P('a', 'shot-hit-woodwork', 20, 'Fulano', 'Fulano (Hull City) hits the bar with a header from the centre of the box.'), P('b', 'shot-on-target', 30, 'Beltrano', 'Attempt saved. Beltrano (Hull City) left footed shot from the centre of the box is saved in the centre of the goal by Robert Sánchez (Chelsea).'), P('e', 'shot-on-target', 35, 'Sicrano', 'Attempt saved. Sicrano (Hull City) header from the centre of the box is saved in the centre of the goal by Robert Sánchez (Chelsea).')]), [L('gol', 10, 0, 'Y', { pl: '1-0' }), { t: 'int', m: "45'", w: T0 + 47 * 6e4, i: 1, a: [], pl: '1-0', sub: 'halftime', tx: '' }], c, [V('7', 'Salva, Sánchez! Goleiro evita o empate', 32)]);
   assert.deepEqual(E.map(e => [e.t, e.m]), [['int', "45'"], ['quase', "30'"], ['quase', "20'"], ['gol', "10'"]]); assert.equal(E[1].v.id, '7'); assert.equal(E[2].tx, 'Fulano cabeceia do meio da área e acerta o travessão.'); assert.equal(E[1].i, 1);
 });
+test('sobrenome que a ESPN escreve junto também casa', () => {
+  const v = [L('gol', 62, 1, 'Alexis Mac Allister', { pl: '1-1' })];
+  assert.equal(eventos(d(), v, c, [V('1', 'EMPATE DO HULL! MacAllister aproveita cruzamento e marca', 65)])[0].v.id, '1');
+  assert.equal(eventos(d(), v, c, [V('2', 'EMPATE DO HULL! McAllister aproveita cruzamento e marca', 65)])[0].v, null);
+});
+test('título sem jogador vale pro último gol do time; se cita alguém, ou sem a lista de jogadores, não', () => {
+  const j = (...n) => ({ roster: n.map(x => ({ athlete: { displayName: x } })) }), D = { ...d(), rosters: [j('Cole Palmer', 'Reece James', 'Enzo Fernández'), j('Fulano Souza')] };
+  const v = [L('gol', 10, 0, 'Cole Palmer', { pl: '1-0' }), L('gol', 18, 0, 'Reece James', { pl: '2-0' }), L('gol', 19, 1, 'Fulano Souza', { pl: '2-1' })], t = 'Gol do Chelsea! Zaga dá bobeira e leva gol em jogada ensaiada; VEJA';
+  const ids = (x, y = D) => eventos(y, v, c, x).map(e => e.v?.id || '');
+  assert.deepEqual(ids([V('1', t, 20)]), ['', '1', '']); assert.equal(eventos(D, v, c, [V('1', t, 20)])[1].tx, 'Zaga dá bobeira e leva gol em jogada ensaiada.');
+  assert.deepEqual(ids([V('1', t, 14)]), ['', '', '1']); assert.deepEqual(ids([V('1', t, 45)]), ['', '', '']); assert.deepEqual(ids([V('1', t, 20)], d()), ['', '', '']);
+  for (const x of ['Gol do Chelsea! Enzo Fernández dá lindo passe', 'Gol do Arsenal! Zaga dá bobeira', 'Gol anulado do Chelsea! Impedimento na jogada', 'Quase gol do Chelsea! Bola passa perto']) assert.deepEqual(ids([V('1', x, 20)]), ['', '', ''], x);
+  assert.deepEqual(ids([V('2', 'Gol do Chelsea! Reece James bate forte e amplia', 21), V('1', t, 22)]), ['', '2', '']);
+});

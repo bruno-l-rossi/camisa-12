@@ -22,6 +22,9 @@ Ele guarda só o endereço de aviso de cada aparelho, os times e campeonatos lig
 | `app/campo.js` | Monta as linhas da escalação, no app e no aviso |
 | `app/destaque.js` | Escolhe o jogo do topo da tela inicial |
 | `app/lances.js` | Junta os gols anulados aos lances do jogo |
+| `app/linha.js` | Linha única do Resumo, e qual clipe é de qual lance |
+| `app/narra.js` | Frase do gol por regra, e limpeza do título do clipe |
+| `app/manifest-che.webmanifest`, `-pal`, `-cap` | Um por time, iguais menos na cor da barra de botões do Android (`theme_color`). O `manifest.webmanifest` vale até a pessoa escolher o time |
 | `servidor/index.js`, `gols.js`, `push.js` | Vigia dos jogos e envio dos avisos |
 | `app/numeros.json` | Chances perdidas, e reserva dos outros rankings. Refeito pela tarefa abaixo, ou à mão com `npm run numeros` |
 | `app/numeros-paulista.json`, `app/numeros-brasileirao.json` | Desarmes, interceptações, duelos e chances perdidas dos 2 campeonatos. À mão: `node scripts/numeros-br.mjs`. Edição encerrada não é baixada de novo |
@@ -64,6 +67,8 @@ Quando uma mudança mexe nos 2 e o app passa a mandar algo novo pro vigia (como 
 Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & Pages, Create, Pages, Connect to Git, escolha o repositório, deixe o build vazio e escreva `app` na pasta de saída.
 
 ## Limites
+- Clipe do gol: vem do resumo da ESPN em português e depende de ela publicar. O app casa pelo sobrenome no título e pela hora. Título que só diz o time vale pro último gol dele nos 20 minutos anteriores. Sem clipe, fica a frase por regra. Os clipes em espanhol são bloqueados no Brasil.
+- Barra de botões do Android: no app instalado, a cor vem do manifesto, gravada no aparelho. O Chrome confere no máximo 1 vez por dia, com o app aberto, e troca sem perguntar. Depois de mudar de time, a cor nova demora. O `id` dos manifestos não pode mudar: com outro, o Chrome acha que é outro app.
 - Estatísticas das copas: `scripts/numeros-copas.mjs` monta `app/numeros-copas.json` 4 vezes por dia, com times, goleiros e gols + assistências. O app só lê esse arquivo. Sem ele, consulta a ESPN direto, com até 134 pedidos numa copa. Fora o G/A, os rankings de jogador da Copa do Brasil e das copas inglesas vêm da ESPN na hora.
 - O GitHub atrasa tarefa agendada. Em 28 e 29/12/2026, com 2 horários na hora cheia, a espera foi de 7 a 10 horas. Se os 4 horários novos não resolverem, a saída é o Worker de avisos disparar a tarefa, porque o agendamento dele é próprio.
 - Entre o fim de um jogo de copa e a próxima atualização, times, goleiros e G/A mostram os números de antes. A tela diz a hora deles.

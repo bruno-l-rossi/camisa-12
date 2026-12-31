@@ -133,6 +133,7 @@ const perguntando = () => !!passo && !(E.feito && rota().a === 'jogo' && rota().
 const escuro = matchMedia('(prefers-color-scheme:dark)');
 function cores() {
   const R = document.documentElement; R.dataset.time = E.time || ''; R.dataset.tema = E.tema === 'auto' ? escuro.matches ? 'escuro' : 'claro' : E.tema;
+  const m = $('link[rel=manifest]'), u = E.time ? `manifest-${E.time}.webmanifest` : 'manifest.webmanifest'; if (m.getAttribute('href') !== u) m.setAttribute('href', u); // no app instalado, o Chrome confere 1 vez por dia e troca a cor da barra de botões
   document.body.toggleAttribute('data-esc', perguntando()); $('meta[name=theme-color]').content = getComputedStyle(R).getPropertyValue(perguntando() ? '--folha' : '--topo').trim();
 }
 escuro.addEventListener('change', cores);
