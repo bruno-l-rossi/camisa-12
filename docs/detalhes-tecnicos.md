@@ -40,7 +40,7 @@ Ele guarda só o endereço de aviso de cada aparelho, os times e campeonatos lig
 | `mockups.html` | As 3 opções de visual do começo |
 | `mockup-lances.html` | As 2 opções da tela do jogo. O app usa a B |
 
-Atualiza a cada 15 s com bola rolando e a cada 60 s fora disso. Isso vale com o app aberto; o aviso de gol funciona com ele fechado.
+Atualiza a cada 15 s com bola rolando e a cada 60 s fora disso. Se a fonte falhar, espera 15 s, 30 s e 1 min, e fora de jogo vai até 5 min (`espera`, em `dados.js`). Isso vale com o app aberto; o aviso de gol funciona com ele fechado.
 
 Sem sinal, o app abre com a última versão e os últimos dados que baixou.
 
@@ -68,7 +68,7 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 
 ## Limites
 - Clipe do gol: vem do resumo da ESPN em português e depende de ela publicar. O app casa pelo sobrenome no título e pela hora. Título que só diz o time vale pro último gol dele nos 20 minutos anteriores. Sem clipe, fica a frase por regra. Os clipes em espanhol são bloqueados no Brasil.
-- Melhores momentos (`melhores`, em `linha.js`): vídeo de 2 a 10 minutos, com a etiqueta de fim de jogo ou o título certo, publicado de 90 minutos a 2 dias depois do começo. Medido em 31/12/2026: 20 de 30 jogos da Premier League em dezembro, 3 de 5 no Brasileirão, 3 de 5 na Libertadores, 2 de 5 na Copa do Brasil, 3 de 4 na Copa da Liga e 0 de 2 na FA Cup. A capa pesa cerca de 170 KB e a ESPN não oferece uma menor.
+- Melhores momentos (`melhores`, em `linha.js`): vídeo de 2 a 10 minutos, com a etiqueta de fim de jogo ou o título certo, publicado de 90 minutos a 2 dias depois do começo. Medido em 31/12/2026: 20 de 30 jogos da Premier League em dezembro, 3 de 5 no Brasileirão, 3 de 5 na Libertadores, 2 de 5 na Copa do Brasil, 3 de 4 na Copa da Liga e 0 de 2 na FA Cup. A capa original pesa cerca de 220 KB; o app pede a mesma imagem em 360x202 ao redutor da ESPN, com cerca de 18 KB (`leve`, em `dados.js`).
 - Barra de botões do Android: no app instalado, a cor vem do manifesto, gravada no aparelho. O Chrome confere no máximo 1 vez por dia, com o app aberto, e troca sem perguntar. Depois de mudar de time, a cor nova demora. O `id` dos manifestos não pode mudar: com outro, o Chrome acha que é outro app.
 - Estatísticas das copas: `scripts/numeros-copas.mjs` monta `app/numeros-copas.json` 4 vezes por dia, com times, goleiros e gols + assistências. O app só lê esse arquivo. Sem ele, consulta a ESPN direto, com até 134 pedidos numa copa. Fora o G/A, os rankings de jogador da Copa do Brasil e das copas inglesas vêm da ESPN na hora.
 - O GitHub atrasa tarefa agendada. Em 28 e 29/12/2026, com 2 horários na hora cheia, a espera foi de 7 a 10 horas. Se os 4 horários novos não resolverem, a saída é o Worker de avisos disparar a tarefa, porque o agendamento dele é próprio.
@@ -125,6 +125,8 @@ Pra montar do zero, publique o vigia primeiro. Depois, no Cloudflare: Workers & 
 - `nomes.js` tem os nomes curtos dos 20 times da Premier League. Os outros aparecem com o nome da ESPN.
 - Cada jogo tem 1 notificação: placar no título, com colchete em quem acabou de marcar, e só o último lance no texto. O fim de jogo entra na mesma notificação, sai 1 vez só e espera a fonte confirmar. No dos times ligados entra também a escalação. O toque abre a página do jogo. Lance novo troca o texto e toca de novo. No iPhone, cada aviso pode aparecer separado.
 - Gol anulado não toca. Se a notificação do jogo estiver na tela, o placar dela se corrige em silêncio; se você já limpou, nada aparece.
+- Se o serviço de avisos do Google ou da Apple falhar, o vigia tenta mais 2 vezes, 20 s e 60 s depois. Se já saiu aviso mais novo do mesmo jogo, o velho é descartado, pra o placar não voltar atrás.
+- Aparelho da Apple não recebe o aviso de gol anulado: ela cancela a inscrição de quem recebe um aviso e não mostra nada. No iPhone, o placar se corrige no aviso seguinte ou no app.
 - Se o celular ficar sem sinal, o aviso ainda chega em até 2 horas.
 - O botão de expandir é do sistema. No Android é a setinha; no iPhone, segure o aviso.
 - O aviso depende de a fonte publicar o gol, então chega alguns segundos depois do lance.

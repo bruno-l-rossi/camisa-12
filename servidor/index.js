@@ -4,10 +4,12 @@ import { ler, compara, filtra, monta, montaEscala, leEscala, esperaEscala, proxi
 import { TIMES, limpa, ligado } from '../app/times.js';
 import { novaChave, valida, envia } from './push.js';
 
-const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, LOTE = 32, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que os avisos vão chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3;
+const FONTE = 'https://site.api.espn.com/apis/site/v2/sports/soccer', LIMITE = 30, LOTE = 32, TESTE = { titulo: 'Avisos ligados', texto: 'É assim que os avisos vão chegar aqui.', tag: 'teste', url: '/' }, H3 = 3 * 3600e3, DENOVO = [20e3, 60e3]; // espera antes da 2ª e da 3ª tentativa de um aviso que falhou
 const pega = async (u, base = FONTE) => { const r = await fetch(base + u, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`fonte ${r.status}`); return r.json(); };
 const dia = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(t).replace(/-/g, ''); // a fonte separa os dias pelo horário de Nova York
 const cod = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+// A Apple cancela a inscrição de quem recebe um aviso e não mostra nada, e o gol anulado só aparece se a notificação do jogo ainda estiver na tela.
+const apple = sub => /(^|\.)push\.apple\.com$/.test(new URL(sub.endpoint).hostname);
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
 
 export default {
@@ -107,13 +109,20 @@ export class Vigia extends DurableObject {
       const escs = (await Promise.all(ts.map(t => this.escala(t, jogos, agora)))).filter(Boolean), feitas = (await Promise.all(ids.map(async i => { const e = await this.escalado(i); return e?.feito && `${e.id}:${i}`; }))).filter(Boolean);
       const vivo = jogos.some(j => j.s === 'in') || Object.values(estado).some(e => e.s === 'in');
       volta = proxima(jogos, agora, estado, ids, feitas); if (falta) volta = Math.min(volta, agora + (vivo ? 15e3 : 60e3));
-      const fila = await this.kv.get('fila') || [];
-      if (novos.length || escs.length) for (const [k, a] of aps) for (const m of [...escs.map(e => { const s = seus(e.j, a); return s.includes(e.t) && montaEscala(e.e, e.j, a.mudos, s.length > 1 ? e.t : ''); }), ...monta(filtra(novos, jogos, a), jogos, a.mudos)]) if (m) fila.push({ k, m });
+      // `fila`: { k: aparelho, m: aviso, n: vezes que falhou, em: não sair antes desta hora }.
+      let fila = await this.kv.get('fila') || [];
+      if (novos.length || escs.length) for (const [k, a] of aps) for (const m of [...escs.map(e => { const s = seus(e.j, a); return s.includes(e.t) && montaEscala(e.e, e.j, a.mudos, s.length > 1 ? e.t : ''); }), ...monta(filtra(novos, jogos, a), jogos, a.mudos)]) if (m) {
+        fila = fila.filter(x => !(x.n && x.k === k && x.m.tag === m.tag)); // o que ia ser repetido ficou velho: sairia com o placar de antes por cima do novo
+        if (!m.mudo || !apple(a.sub)) fila.push({ k, m });
+      }
       // O plano grátis aceita 50 chamadas por volta, e as buscas usam até 16. O que passar do lote sai 1 segundo depois.
-      const lote = fila.splice(0, LOTE - extra); if (fila.length) volta = agora;
+      const lote = fila.filter(x => !(x.em > agora)).slice(0, LOTE - extra); fila = fila.filter(x => !lote.includes(x)); if (fila.length) volta = Math.min(volta, ...fila.map(x => x.em || agora));
       const abertos = [...jogos.filter(j => !j.ok && j.s !== 'post' && j.d <= agora && agora < j.d + 4 * H3).map(j => ({ id: j.id, l: j.l, dia: dia(j.d) })), ...(falta ? (v?.abertos || []).filter(x => !jogos.some(j => j.id === x.id)) : [])];
       await this.kv.put({ visto: { em: agora, vivo, jogos: estado, abertos }, fila }); // guarda antes de enviar, pra não repetir aviso
-      await Promise.all(lote.map(({ k, m }) => aps.has(k) && this.manda(k, aps.get(k).sub, m)));
+      const deu = await Promise.all(lote.map(({ k, m }) => aps.has(k) ? this.manda(k, aps.get(k).sub, m) : 200));
+      // Serviço de avisos fora do ar, cheio ou sem resposta: tenta de novo, a não ser que já haja aviso mais novo do mesmo jogo pro mesmo aparelho.
+      const outra = lote.filter((x, i) => (!deu[i] || deu[i] === 429 || deu[i] >= 500) && (x.n || 0) < DENOVO.length && ![...lote.slice(i + 1), ...fila].some(y => y.k === x.k && y.m.tag === x.m.tag)).map(({ k, m, n = 0 }) => ({ k, m, n: n + 1, em: Date.now() + DENOVO[n] }));
+      if (outra.length) { await this.kv.put('fila', [...fila, ...outra]); volta = Math.min(volta, ...outra.map(x => x.em)); }
     } catch (e) { console.error('vigia', e.message); const v = await this.kv.get('visto'); volta = agora + (v?.vivo ? 15e3 : 60e3); }
     finally { if (volta) { const a = await this.kv.getAlarm(), t = Math.max(volta, Date.now() + 1000); if (a == null || a > t) await this.kv.setAlarm(t); } } // quem entrou no meio já pode ter marcado antes
   }

@@ -17,3 +17,9 @@ test('copa silenciada: some o que entrega quem passou, e jogo de grupo não esco
   const xs = [c('g1', '04-09', L, { gr: 1 }), c('g2', '04-16', L, { gr: 1 }), c('oit', '08-12', L), c('fin', '11-28', L), c('int', '12-10', 'FIFA Intercontinental Cup'), c('cb', '12-06', 'Copa do Brasil')], sem = id => { D.silencia(id, true); const r = ids(D.semPista(xs)); D.silencia(id, false); return r; };
   assert.deepEqual(sem('g1'), ['g1', 'g2', 'cb']); assert.deepEqual(sem('fin'), ['g1', 'g2', 'oit', 'fin', 'cb']);
 });
+test('fonte fora do ar: a espera cresce, e com bola rolando para em 1 minuto', () => {
+  const s = v => [0, 1, 2, 3, 4, 5, 9].map(q => D.espera(q, v) / 1e3); assert.deepEqual(s(false), [60, 15, 30, 60, 120, 300, 300]); assert.deepEqual(s(true), [15, 15, 30, 60, 60, 60, 60]);
+});
+test('capa do vídeo vem reduzida, e endereço estranho fica sem capa', () => {
+  const u = new URL(D.leve('https://espnmedia-cdn.akamaized.net/a b.jpg?x=1&y=2')); assert.equal(u.searchParams.get('img'), 'https://espnmedia-cdn.akamaized.net/a b.jpg?x=1&y=2'); assert.equal(u.searchParams.get('w'), '360'); for (const x of [null, '', 'javascript:alert(1)', 'http://x/a.jpg']) assert.equal(D.leve(x), '');
+});

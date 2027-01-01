@@ -37,7 +37,7 @@ const I = {
 const COMP = { 'English Premier League':'Premier League','English FA Cup':'FA Cup','English Carabao Cup':'Copa da Liga','UEFA Champions League':'Champions League','UEFA Europa League':'Europa League','UEFA Conference League':'Conference League', 'Brazilian Campeonato Paulista':'Paulista', 'Brazilian Serie A':'Brasileirão', 'CONMEBOL Libertadores':'Libertadores', 'CONMEBOL Sudamericana':'Sul-Americana', 'CONMEBOL Recopa':'Recopa', 'Brazilian Supercopa Rei':'Supercopa', 'FIFA Intercontinental Cup':'Intercontinental' };
 const comp = n => COMP[n] || n;
 const ord = n => n + 'º', sg = n => n > 0 ? '+' + n : String(n).replace('-', '−');
-const erro = '<p class="vazio">Não consegui buscar os dados agora. Tento de novo sozinho em instantes.<button data-tenta="1">Tentar agora</button></p>', busca = `<div class="esq"><p class="sr" role="status">Buscando os dados…</p>${'<div><i></i><span><i></i><i></i></span></div>'.repeat(6)}</div>`;
+const erro = '<p class="vazio">Não consegui buscar os dados agora. Tento de novo sozinho.<button data-tenta="1">Tentar agora</button></p>', busca = `<div class="esq"><p class="sr" role="status">Buscando os dados…</p>${'<div><i></i><span><i></i><i></i></span></div>'.repeat(6)}</div>`;
 const pre = j => j.s === 'pre', min = (r, st = '') => /HALFTIME/.test(st) ? 'Intervalo' : /SHOOTOUT/.test(st) ? 'Pênaltis' : r || 'Ao vivo';
 const forma = v => `<span class="fm">${v.map(r => `<i class="${r}">${r}</i>`).join('')}</span>`;
 const topo = (t, p = '', v = false) => `<header class="topo curto">${v ? volta() : ''}<h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</header>`;
@@ -145,7 +145,7 @@ function vai(p) {
 }
 function poeTime(k) {
   const muda = k !== E.time || !chel.length; E.poeTime(k); D.escolheTime(k); if (!muda) return;
-  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; ultimo = ''; abreGuardado();
+  era++; chel = []; tab = []; posBr = null; rod = null; ini = 'time'; tudo = {}; lado = 'geral'; modo = 'jog'; cat = 'goals'; catT = 'totalGoals'; camp = null; parte = conf = null; copasEm = 0; gT = null; gC = null; gSel = null; spoiler = false; cheio = 0; falhou = false; quedas = 0; ultimo = ''; abreGuardado();
 }
 // Mostra na hora o que ficou no celular; a busca vem por trás e corrige.
 function abreGuardado() { const g = E.time && D.guardado(); if (g) { chel = g.agenda; tab = g.tab; posBr = g.pos; } }
@@ -436,9 +436,9 @@ async function numerosDe(l) {
 }
 
 /* ---------- navegação e atualização ---------- */
-let vai0 = null, caiu = false, falhou = false, vivoJogo = false, ultimo = '', vez = 0, fundo = false;
+let vai0 = null, caiu = false, falhou = false, quedas = 0, vivoJogo = false, ultimo = '', vez = 0, fundo = false;
 const telas = () => [['inicio', 'Início'], ['jogo', 'Jogo'], ['tabela', 'Tabela'], ['numeros', 'Estatísticas']];
-const rota = () => { const [, a = 'inicio', b, c] = location.hash.split('/'); return { a: telas().some(t => t[0] === a) ? a : 'inicio', b: b ? decodeURIComponent(b) : null, c: c || null }; };
+const rota = () => { const [, a = 'inicio', b, c] = location.hash.split('/'); return { a: telas().some(t => t[0] === a) ? a : 'inicio', b: /^\d+$/.test(b || '') ? b : null, c: c || null }; };
 // O menu de baixo só é refeito se o time mudar. Trocar de tela muda a marca, sem piscar.
 function marcaNav(a, b) {
   const v = $('#nav'), nv = telas().map(([k, t]) => `<a href="#/${k}">${I[k]}${h(t)}</a>`).join(''); if (marcaNav.v !== nv) v.innerHTML = marcaNav.v = nv;
@@ -588,7 +588,7 @@ let cheio = 0;
 async function ciclo() {
   if (fundo || !E.time) return; fundo = true; const e = era;
   if (!document.hidden) A.pendente().then(m => m && desenha());
-  try { if (!document.hidden) { const t = Date.now() - cheio > 3e5; try { await busco(t); if (t && e === era) cheio = Date.now(); if (e === era) adianta(); } catch (x) { console.warn(x); if (D.todos().length && !perguntando()) aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); } if (!$('#ficha').open) await desenha(); } }
+  try { if (!document.hidden) { const t = Date.now() - cheio > 3e5; try { await busco(t); if (t && e === era) cheio = Date.now(); if (e === era) adianta(); } catch (x) { console.warn(x); if (D.todos().length && !perguntando()) aviso('Sem conexão com a fonte. Os números podem estar atrasados.'); } if (!$('#ficha').open) await desenha(); if (e === era) quedas = falhou || caiu ? quedas + 1 : 0; } }
   finally { fundo = false; if (e === era) agenda(); else ciclo(); }
 }
 // Com o Início pronto e o celular parado, busca o que a Tabela e a aba Jogo vão pedir. Quem economiza dados fica de fora.
@@ -597,9 +597,8 @@ function adianta() {
   if (adiantou === E.time || navigator.connection?.saveData) return; adiantou = E.time;
   (window.requestIdleCallback || setTimeout)(() => { if (!D.temCopas()) edicoes().catch(() => {}); const i = jogoTab(); if (i) D.resumo(i).catch(() => {}); });
 }
-// De 15 em 15 s com bola rolando ou depois de uma falha. Fora disso, 1 vez por minuto.
-function agenda() { clearTimeout(ciclo.t); ciclo.t = setTimeout(ciclo, caiu || vivoJogo || D.todos().some(D.quente) || chel.some(D.quente) ? 15e3 : 6e4); }
-addEventListener('online', () => ciclo());
+function agenda() { clearTimeout(ciclo.t); ciclo.t = setTimeout(ciclo, D.espera(Math.max(quedas, +caiu), vivoJogo || D.todos().some(D.quente) || chel.some(D.quente))); }
+addEventListener('online', () => { quedas = 0; ciclo(); });
 // Versão nova já guardada: entra quando a pessoa sai do app, sem recarregar na cara dela.
 let nova = false; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'nova') nova = true; if (e.data === 'silenciou') colhe(true); });
 // Jogo silenciado pela notificação entra antes de a tela aparecer, pra o placar não escapar.

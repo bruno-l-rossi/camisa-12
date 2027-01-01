@@ -8,7 +8,7 @@ async function monta() {
   const m = new Map(), f = { placar: {}, cai: new Set(), envios: [], pedidos: [] }, k = await novaChave(); let al = null;
   const storage = { get: async x => structuredClone(m.get(x)), put: async (x, v) => { for (const [a, b] of typeof x === 'object' ? Object.entries(x) : [[x, v]]) m.set(a, structuredClone(b)); }, delete: async x => m.delete(x), list: async ({ prefix }) => new Map([...m].filter(([x]) => x.startsWith(prefix)).map(([x, v]) => [x, structuredClone(v)])), getAlarm: async () => al, setAlarm: async t => { al = t; }, deleteAlarm: async () => { al = null; } };
   globalThis.fetch = async (u, o) => {
-    u = String(u); if (o?.method === 'POST') { f.envios.push(u.split('/').at(-1)); return new Response(null, { status: 201 }); }
+    u = String(u); if (o?.method === 'POST') { f.envios.push(u.split('/').at(-1)); const s = f.push?.(u) || 201; if (s === 'mudo') throw new Error('sem resposta'); return new Response(null, { status: s }); }
     const l = u.match(/soccer\/([^/]+)\//)[1]; f.pedidos.push(l); if (f.cai.has(l)) return new Response('', { status: 500 });
     if (/summary/.test(u)) return Response.json({ rosters: f.escalados || [] });
     return Response.json({ events: /scoreboard/.test(u) ? f.placar[l] || [] : [] });
@@ -78,4 +78,30 @@ test('jogo que passa da meia-noite da fonte: gol e fim não se perdem, e depois 
 test('silenciar pela notificação troca só os silenciados: times e campeonatos ficam como estavam', async () => {
   const { m, sub, api } = await monta(), quer = { che: { 'eng.1': 'todos' }, pal: { outros: 'time' } }; await api({ sub: sub('x'), mudos: [], quer, novo: true }); const lido = () => [...m].find(([k]) => k.startsWith('ap:'))[1], antes = lido().quer;
   assert.equal(await api({ sub: sub('x'), mudos: ['9'] }), 200); assert.deepEqual(lido().quer, antes); assert.deepEqual(lido().mudos, ['9']);
+});
+// Serviço de avisos que falha. O relógio anda à mão, pra conferir a hora de cada repetição e o texto que sairia.
+async function comFalha(t, end = 'https://fcm.googleapis.com/fcm/send/x') {
+  const x = await monta(), base = Date.now(); let anda = 0; t.mock.method(Date, 'now', () => base + anda);
+  await x.v.inscrever({ ...x.sub('x'), endpoint: end }, [], true, 'https://x.dev', { time: 'che', modo: 'todos' });
+  const saiu = [], real = x.v.manda.bind(x.v); x.v.manda = async (k, s, m) => { saiu.push(m.titulo); return real(k, s, m); };
+  const gol = (n, s = 'in') => { x.f.placar = { 'eng.1': [{ ...ev('1', '', CHE, ARS, n, 0, Array.from({ length: n }, (_, i) => ['363', 'J' + i]), s), date: new Date(base - 36e5).toISOString() }] }; };
+  gol(0); await x.f.volta(); saiu.length = 0;
+  return { ...x, gol, saiu, passa: s => { anda += s * 1e3; }, falta: () => Math.round((x.alarme() - base - anda) / 1e3), fila: () => x.m.get('fila') };
+}
+test('aviso que falha é tentado de novo: 20 s, 60 s e para', async t => {
+  for (const s of [503, 429, 'mudo']) { const c = await comFalha(t); c.f.push = () => s; c.gol(1); await c.f.volta(); assert.equal(c.saiu.length, 1); assert.equal(c.fila().length, 1);
+    c.passa(15); await c.f.volta(); assert.equal(c.saiu.length, 1, 'antes da hora'); c.passa(6); c.f.push = null; await c.f.volta(); assert.deepEqual(c.saiu, ['Chelsea [1] - 0 Arsenal', 'Chelsea [1] - 0 Arsenal']); assert.equal(c.fila().length, 0); c.passa(90); await c.f.volta(); assert.equal(c.saiu.length, 2, 'repetiu depois de chegar'); t.mock.restoreAll(); }
+  const c = await comFalha(t); c.f.push = () => 503; c.gol(1); for (let i = 0; i < 12; i++) { await c.f.volta(); c.passa(15); } assert.equal(c.saiu.length, 3); assert.equal(c.fila().length, 0);
+});
+test('aviso recusado de vez não é repetido', async t => { const c = await comFalha(t); c.f.push = () => 400; c.gol(1); await c.f.volta(); assert.equal(c.fila().length, 0); });
+test('o placar não volta atrás: aviso novo do jogo derruba o que ia ser repetido', async t => {
+  const c = await comFalha(t); c.f.push = () => 503; c.gol(1); await c.f.volta(); c.f.push = null; c.gol(2); c.passa(15); await c.f.volta(); c.passa(60); await c.f.volta(); assert.deepEqual(c.saiu, ['Chelsea [1] - 0 Arsenal', 'Chelsea [2] - 0 Arsenal']);
+});
+test('fim de jogo que falha não espera as 3 horas de descanso', async t => {
+  const c = await comFalha(t); c.f.push = () => 503; c.gol(0, 'post'); await c.f.volta(); assert.ok(c.falta() <= 20, `volta em ${c.falta()} s`); c.f.push = null; c.passa(21); await c.f.volta(); assert.equal(c.saiu.length, 2); assert.ok(c.falta() > 3600);
+});
+test('gol anulado não vai pra aparelho da Apple, que cancela a inscrição de quem não mostra nada', async t => {
+  for (const [end, n] of [['https://web.push.apple.com/abc', 1], ['https://fcm.googleapis.com/fcm/send/x', 2]]) { const c = await comFalha(t, end); c.gol(1); await c.f.volta(); c.gol(0); await c.f.volta(); assert.equal(c.saiu.length, n, end); t.mock.restoreAll(); }
+  // O gol ainda ia ser repetido e foi anulado: nenhum dos 2 sai.
+  const c = await comFalha(t, 'https://web.push.apple.com/abc'); c.f.push = () => 503; c.gol(1); await c.f.volta(); c.f.push = null; c.gol(0); c.passa(15); await c.f.volta(); c.passa(60); await c.f.volta(); assert.equal(c.saiu.length, 1);
 });

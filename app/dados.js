@@ -12,6 +12,8 @@ const vistos = {}; // nome dos times que já apareceram em algum jogo
 export const nomeId = id => NOMES[id] || vistos[id] || '';
 export const TIMES = () => Object.keys(NOMES);
 
+// Espera até a próxima busca: 15 s com bola rolando, 1 min fora disso. Se a fonte falha, espera cada vez mais, porque ela bloqueia quem insiste: até 1 min com bola rolando e até 5 min fora disso.
+export const espera = (quedas, vivo) => quedas ? [15e3, 3e4, 6e4, 12e4, 3e5][Math.min(quedas, vivo ? 3 : 5) - 1] : vivo ? 15e3 : 6e4;
 const mem = new Map();
 async function json(url) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
@@ -196,11 +198,13 @@ export async function xg(liga, id, casa) {
 // Jogo encerrado há horas não muda, e o de outro dia muda pouco: guarda por mais tempo. Perto da bola rolar, 12 s.
 const folga = id => { const j = Object.values(armarios).map(a => a.jogos.get(String(id))).find(Boolean), t = j && Date.now() - Date.parse(j.d); return !j ? 12 : j.ok && t > 6 * 36e5 ? 600 : j.s === 'pre' && t < -3 * 36e5 ? 120 : 12; };
 export const resumo = (id, seg = folga(id)) => pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}`, seg);
+// A capa original tem 1920 px e cerca de 220 KB. O redutor de imagens da ESPN devolve no tamanho do cartão, com cerca de 18 KB.
+export const leve = u => /^https:/.test(u || '') ? `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(u)}&w=360&h=202` : '';
 // Clipes dos lances, com título em português da ESPN Brasil. Saem minutos depois do gol: com bola rolando, 1 busca por minuto. Nunca seguram a tela por mais de 0,8 s: se a resposta demora e traz novidade, chama `tarde`.
 const videos = new Map();
 export async function clipes(id, vivo, tarde) {
   const v = videos.get(id) || { l: [] }, tinha = v.l.map(x => x.id).join(); let foi = false; videos.set(id, v);
-  const p = pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}&lang=pt&region=br`, vivo ? 60 : folga(id) > 60 ? 600 : 120).then(d => { v.l = (d.videos || []).filter(x => x.id && x.headline && x.originalPublishDate).map(({ id, headline, originalPublishDate, duration, thumbnail, tracking }) => ({ id: String(id), headline, originalPublishDate, duration, capa: /^https:/.test(thumbnail || '') ? thumbnail : '', nome: tracking?.trackingName || '' })); }).catch(() => {});
+  const p = pega(`${SITE}/all/summary?event=${encodeURIComponent(id)}&lang=pt&region=br`, vivo ? 60 : folga(id) > 60 ? 600 : 120).then(d => { v.l = (d.videos || []).filter(x => x.id && x.headline && x.originalPublishDate).map(({ id, headline, originalPublishDate, duration, thumbnail, tracking }) => ({ id: String(id), headline, originalPublishDate, duration, capa: leve(thumbnail), nome: tracking?.trackingName || '' })); }).catch(() => {});
   p.then(() => { if (foi && v.l.map(x => x.id).join() !== tinha) tarde?.(); });
   await Promise.race([p, new Promise(f => setTimeout(f, 800))]); foi = true; return v.l;
 }
